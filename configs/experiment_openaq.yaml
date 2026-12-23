@@ -1,0 +1,25 @@
+# Protokol eksperimen data nyata. Ditetapkan SEBELUM data uji dibuka.
+dataset: openaq_historical
+experiment: PM25-Jakarta-OpenAQ
+model_name: pm25-openaq
+protocol: expanding_window_v1
+
+# Validasi maju bertahap: setiap lipatan dilatih hanya dengan data sebelum tanggal awalnya.
+folds:
+  - ["2019-01-01", "2019-07-01"]
+  - ["2019-07-01", "2020-01-01"]
+  - ["2020-01-01", "2020-07-01"]
+  - ["2020-07-01", "2021-01-01"]
+  - ["2021-01-01", "2021-07-01"]
+  - ["2021-07-01", "2022-01-01"]
+
+# Data uji akhir: tidak dipakai untuk memilih fitur, hiperparameter, atau lebar interval.
+test_start: "2022-01-01"
+
+seed: 42
+n_trials: 40
+# Fitur riwayat dipakai hanya bila MAE validasi turun minimal sebesar ini (0.01 = 1%).
+min_feature_gain: 0.01
+interval_coverage: 0.90
+# Parameter awal untuk membandingkan himpunan fitur sebelum tuning.
+initial_params: {n_estimators: 200, learning_rate: 0.05, max_depth: 4}
