@@ -2,6 +2,25 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan nomor versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.8.0] - 2026-12-23
+
+Tiga replika serving dan dashboard Grafana kini memakai model data stasiun.
+
+### Diubah
+
+- Image replika membungkus model `pm25-openaq` beralias `production`, setelah versi data, konfigurasi, dan gerbang kualitasnya diperiksa.
+- Simulasi trafik memutar ulang data uji stasiun 2022–2025, termasuk baris dengan fitur riwayat kosong.
+- Tangkapan layar README diambil ulang: serving dengan model stasiun, drift dengan laporan asli.
+
+### Ditambahkan
+
+- Panel Grafana dan label `data_source` yang menampilkan model serta sumber datanya.
+
+### Batasan yang diketahui
+
+- Trafik di Grafana adalah putar ulang data lama, bukan pengguna sungguhan.
+- `/predict` masih memakai model demo dari **data simulasi**.
+
 ## [0.7.0] - 2026-12-23
 
 API kini melayani model yang dilatih dari data stasiun nyata.

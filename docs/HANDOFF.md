@@ -43,7 +43,8 @@ Prinsip kerja yang diminta pemilik:
 | 4 | Drift dan retraining | Selesai. Kode di PR #20; data asli dari Open-Meteo berjalan sejak 23 Desember 2026 |
 | 5 | Kualitas rekayasa | Selesai, di-merge lewat PR #21. Tanpa Dependabot atas keputusan pemilik; rilis `v0.5.0` diterbitkan pemilik |
 | 6 | Presentasi portofolio | Selesai, PR #22, rilis v0.5.0 |
-| 7 | API melayani model data nyata | Branch `feat/serve-real-model`. `/forecast` memakai `pm25-openaq`; replika dan Grafana masih model demo |
+| 7 | API melayani model data nyata | Selesai, PR #25, rilis v0.7.0. `/forecast` memakai `pm25-openaq` |
+| 8 | Replika dan Grafana memakai data nyata | Branch `feat/station-serving`. Trafik memutar ulang data uji; `/predict` tetap demo simulasi |
 
 Cara memeriksa tahap 1: `git log --oneline -5`, `ls Makefile pyproject.toml requirements-lint.txt`, lalu `make check` setelah `make install` dan `make data`.
 

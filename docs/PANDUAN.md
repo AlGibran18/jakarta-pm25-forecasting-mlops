@@ -499,7 +499,7 @@ Untuk memeriksa persistensi, catat `/health`, jalankan `docker compose down` lal
 
 ## Model Serving dan Replikasi dengan MLflow Models
 
-Layanan `model-serving` menggunakan server bawaan **MLflow Models**, dengan endpoint `/ping` dan `/invocations`. API FastAPI pada bagian sebelumnya tetap tersedia untuk alur orkestrasi awal. Profil `serving` menambahkan tiga replika dari satu image yang membungkus snapshot model Production; tidak ada training di dalam replika.
+Layanan `model-serving` menggunakan server bawaan **MLflow Models**, dengan endpoint `/ping` dan `/invocations`. API FastAPI pada bagian sebelumnya tetap tersedia untuk alur orkestrasi awal. Profil `serving` menambahkan tiga replika dari satu image yang membungkus snapshot model data stasiun `pm25-openaq` beralias `production`; tidak ada training di dalam replika.
 
 ### Persiapan Model Production
 
@@ -514,9 +514,9 @@ python -m src.models.registry_ops list
 python -m src.models.prepare_serving
 ```
 
-`prepare_serving` memeriksa bahwa alias `production` menunjuk versi berstatus **Production**, run sudah FINISHED, checksum raw/fitur dan protokol cocok, serta metrik lolos gerbang kualitas. Skrip kemudian mengunduh **versi eksplisit** ke `build/serving/model`, menulis referensi versi/run ke `build/serving/model_reference.json`, dan membuat input `build/serving/request.json`. Direktori `build/` diabaikan Git. Jika verifikasi gagal, perbaiki model/dataset melalui alur registry sebelumnya; jangan mengubah status untuk melewati pemeriksaan.
+`prepare_serving` memeriksa bahwa run di balik alias `production` sudah FINISHED, checksum raw/fitur, protokol, dan konfigurasinya cocok, serta metriknya lolos gerbang kualitas. Skrip kemudian mengunduh **versi eksplisit** ke `build/serving/model`, menulis referensi versi/run ke `build/serving/model_reference.json`, membuat input `build/serving/request.json`, dan menyalin data uji 2022–2025 ke `build/serving/replay.csv` untuk simulasi trafik. Direktori `build/` diabaikan Git. Jika verifikasi gagal, perbaiki model/dataset melalui alur registry sebelumnya; jangan mengubah status untuk melewati pemeriksaan.
 
-Pada registry Compose baru, startup API menyiapkan model menggunakan konfigurasi terpilih. Snapshot registry lokal lama dan registry Compose memiliki nomor versi/run ID yang dapat berbeda. Setiap replika pada satu deployment menggunakan snapshot image yang sama.
+Pada registry Compose baru, startup API melatih model stasiun sekali dengan konfigurasi terpilih. Snapshot registry lokal lama dan registry Compose memiliki nomor versi/run ID yang dapat berbeda. Setiap replika pada satu deployment menggunakan snapshot image yang sama.
 
 ### Serving Lokal dan Pengujian Endpoint
 
@@ -536,7 +536,7 @@ curl --fail-with-body -sS http://localhost:18001/invocations \
 python tests/smoke_model_serving.py --url http://localhost:18001
 ```
 
-Input memakai format MLflow `dataframe_split` dengan 38 nama kolom dan nilai bertipe sesuai signature, bukan format `instances` milik API FastAPI sebelumnya. Respons MLflow berisi `predictions`; horizon tiga jam dan satuan µg/m³ mengikuti kontrak model proyek. Skrip pengujian membandingkan hasil endpoint dengan prediksi snapshot lokal. Hentikan server lokal menggunakan Ctrl+C setelah selesai.
+Input memakai format MLflow `dataframe_split` dengan nama kolom fitur sesuai signature. Fitur riwayat boleh `null`. Ini bukan format `instances` milik API FastAPI sebelumnya. Respons MLflow berisi `predictions`; horizon tiga jam dan satuan µg/m³ mengikuti kontrak model proyek. Skrip pengujian membandingkan hasil endpoint dengan prediksi snapshot lokal. Hentikan server lokal menggunakan Ctrl+C setelah selesai.
 
 ### Membangun Image Model
 
@@ -634,7 +634,7 @@ python tests/smoke_model_serving.py --expected 3
 python -m src.observability.load --duration 180 --rps 6 --workers 6
 ```
 
-Skrip memvariasikan baris fitur dari dataset demonstrasi yang sama, lalu mengirim permintaan round-robin **secara eksplisit ke port masing-masing replika**. `--rps` adalah target total request/detik, bukan per replika atau jaminan throughput. Permintaan yang tertunda dibatasi; ini simulasi trafik, bukan benchmark kapasitas atau load balancer. Ringkasan akhir menunjukkan sukses/gagal setiap replika. Model yang digunakan tetap berasal dari data simulasi, bukan pengamatan aktual Jakarta.
+Skrip memutar ulang data uji stasiun (2022–2025), lalu mengirim permintaan round-robin **secara eksplisit ke port masing-masing replika**. `--rps` adalah target total request/detik, bukan per replika atau jaminan throughput. Permintaan yang tertunda dibatasi; ini simulasi trafik, bukan benchmark kapasitas atau load balancer. Ringkasan akhir menunjukkan sukses/gagal setiap replika. Prediksinya menggambarkan periode lama itu, bukan kondisi udara saat ini.
 
 Biarkan Grafana terbuka selama simulasi, gunakan rentang waktu 5–15 menit dan refresh 5 detik. Panel berbasis `rate(...[1m])` memerlukan minimal dua scrape dan akan turun kembali setelah trafik berhenti. `No data` sebelum scrape atau latensi kosong sebelum prediksi pertama belum membuktikan model rusak.
 
@@ -668,9 +668,9 @@ Jalankan setelah simulasi trafik. Skrip memakai kredensial awal Grafana dari env
 | `model_prediction_pm25_ug_m3` | Histogram nilai prediksi sukses; satu batch dapat menambah lebih dari satu observasi |
 | `model_serving_process_cpu_seconds_total` | CPU kumulatif supervisor, gateway, dan proses MLflow turunannya; `100 * rate(...[1m])` memakai persen satu core |
 | `model_serving_process_memory_bytes` | Jumlah RSS keluarga proses serving; shared pages bisa terhitung berulang, **bukan RAM cgroup/container** |
-| `model_serving_info` | Identitas model, versi, dan run yang dibungkus image |
+| `model_serving_info` | Identitas model, versi, run, dan sumber data yang dibungkus image |
 
-Dashboard menyediakan jumlah target UP, total throughput, persentase error, rata-rata prediksi, latensi P50/P95, throughput per replika, CPU, RAM, rata-rata prediksi per replika, dan heatmap distribusi prediksi. Label `replica` membedakan container; identitas model tersedia melalui `model_serving_info`.
+Dashboard menyediakan nama model dan sumber datanya, jumlah target UP, total throughput, persentase error, rata-rata prediksi, latensi P50/P95, throughput per replika, CPU, RAM, rata-rata prediksi per replika, dan heatmap distribusi prediksi. Label `replica` membedakan container; identitas model tersedia melalui `model_serving_info`.
 
 ### Membaca Indikasi Penurunan Performa
 
