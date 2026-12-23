@@ -35,6 +35,11 @@ on:
       - "pyproject.toml"
       - ".github/workflows/mlops-automation.yaml"
   workflow_dispatch:
+    inputs:
+      screenshots:
+        description: "Ambil tangkapan layar Grafana dan MLflow"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -147,6 +152,20 @@ jobs:
         run: python -m src.observability.load --duration 20 --rps 9
       - name: Verifikasi scraping metrik dan data pada seluruh panel Grafana
         run: python tests/smoke_observability.py
+      - name: Ambil tangkapan layar dari layanan yang berjalan
+        if: inputs.screenshots
+        run: |
+          pip install playwright==1.66.1
+          MLFLOW_TRACKING_URI=http://localhost:5000 python -m src.models.train_openaq --run_name "$RUN_NAME" --register
+          python -m src.observability.load --duration 60 --rps 9
+          PYTHONPATH=. python docker/capture_screens.py
+      - name: Simpan tangkapan layar
+        if: inputs.screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: build/screens
+          retention-days: 14
       - name: Pasang Trivy
         id: trivy
         continue-on-error: true
