@@ -107,8 +107,10 @@ jobs:
           python tests/smoke_model_serving.py --expected 2
           docker compose --profile serving up -d --wait --wait-timeout 300 --scale model-serving=3 model-serving
           python tests/smoke_model_serving.py --expected 3
+      - name: Siapkan laporan drift demo (data simulasi)
+        run: python -m src.monitoring.live run --demo
       - name: Jalankan Prometheus dan Grafana
-        run: docker compose --profile monitoring up -d --wait --wait-timeout 300 prometheus grafana
+        run: docker compose --profile monitoring up -d --wait --wait-timeout 300 drift-exporter prometheus grafana
       - name: Simulasi trafik ke tiga replika
         run: python -m src.observability.load --duration 20 --rps 9
       - name: Verifikasi scraping metrik dan data pada seluruh panel Grafana

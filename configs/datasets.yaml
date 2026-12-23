@@ -29,5 +29,6 @@ owm_live:            # Estimasi OpenWeatherMap untuk satu koordinat, bukan pengu
   features: data/processed/features_owm.csv
   pollutants: [pm2_5, pm10, no2, so2, co]
   max_valid: null
-  negative: reject
+  # Riwayat yang panjang tidak boleh gagal seluruhnya karena satu kode galat negatif.
+  negative: missing
   versioned: false

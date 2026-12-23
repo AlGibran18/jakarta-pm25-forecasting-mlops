@@ -1,0 +1,28 @@
+# Jalur hidup OpenWeatherMap: drift, pelatihan ulang, dan promosi model.
+# Target model ini adalah ESTIMASI OpenWeatherMap, bukan pengukuran stasiun.
+dataset: owm_live
+history_days: 760       # riwayat yang ditarik ulang dari API setiap kali jalan
+evaluation_days: 30     # jendela terbaru untuk drift dan perbandingan model
+
+drift:
+  bins: 10
+  # Aturan umum PSI: < 0.10 stabil, 0.10-0.25 bergeser sedang, >= 0.25 bergeser besar.
+  psi_warning: 0.10
+  psi_alert: 0.25
+  # Pembanding memakai tanggal yang sama +/- sekian hari pada tahun sebelumnya, supaya
+  # pergantian musim hujan dan kemarau tidak selalu terbaca sebagai drift.
+  season_window_days: 45
+
+promotion:
+  min_improvement: 0.05 # LK-01: model baru harus memperbaiki MAE lebih dari 5%
+  keep_versions: 5
+
+seed: 42
+params:
+  n_estimators: 450
+  learning_rate: 0.019587
+  max_depth: 5
+  min_child_weight: 8.89656
+  subsample: 0.519366
+  colsample_bytree: 0.992214
+  reg_lambda: 14.013553
