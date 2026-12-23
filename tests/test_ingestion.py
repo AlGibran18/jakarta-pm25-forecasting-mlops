@@ -21,7 +21,7 @@ def test_real_and_simulation_not_silently_mixed(tmp_path):
     data = generate_simulation("2026-09-01", 24)
     append_records(data, path)
     prior = path.read_bytes()
-    data["source"] = "openweathermap"
+    data["source"] = "owm_live"
     with pytest.raises(ValueError, match="Sumber"):
         append_records(data, path)
     assert path.read_bytes() == prior

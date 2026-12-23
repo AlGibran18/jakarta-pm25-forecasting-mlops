@@ -1,2 +1,4 @@
 /features.csv
 .env
+/features_openaq.csv
+/features_owm.csv
