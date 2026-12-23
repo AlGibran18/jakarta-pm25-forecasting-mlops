@@ -1,0 +1,201 @@
+"""Rantai latih, gerbang, registry, dan serving dengan MLflow sungguhan di folder sementara."""
+
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import mlflow
+import pytest
+import yaml
+from mlflow import MlflowClient
+
+from src.api import app as serving
+from src.models import (
+    evaluate_model,
+    inference_check,
+    prepare_serving,
+    register_best,
+    registry_ops,
+    train,
+    train_openaq,
+)
+
+EXPERIMENT = "PM25-Jakarta-XGBoost-Corrected"
+MODEL = "pm25-xgboost"
+
+
+def call(module, *args):
+    """Panggil CLI modul seperti dari terminal."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(sys, "argv", [module.__name__, *map(str, args)])
+        module.main()
+
+
+@pytest.fixture(scope="module")
+def store(tmp_path_factory):
+    """Dua run terlatih: `kecil` (sedikit pohon) dan `besar` (validation RMSE lebih baik)."""
+    root = tmp_path_factory.mktemp("mlflow")
+    uri = f"sqlite:///{root / 'mlflow.db'}"
+    previous = mlflow.get_tracking_uri()
+    with pytest.MonkeyPatch.context() as patch:
+        patch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+        mlflow.set_tracking_uri(uri)
+        client = MlflowClient()
+        for name in (EXPERIMENT, "PM25-Jakarta-OpenAQ"):
+            client.create_experiment(name, artifact_location=(root / name).as_uri())
+        for name, trees in (("kecil", 5), ("besar", 60)):
+            call(train, "--tracking_uri", uri, "--run_name", name, "--n_estimators", trees)
+            call(registry_ops, "--tracking_uri", uri, "register", "--run_name", name)
+        yield SimpleNamespace(uri=uri, root=root, client=client)
+    mlflow.set_tracking_uri(previous)
+
+
+@pytest.fixture
+def production(store):
+    call(registry_ops, "--tracking_uri", store.uri, "promote", "--best", "--stage", "Production")
+    return store
+
+
+def thresholds(tmp_path, **limits):
+    path = tmp_path / "thresholds.yaml"
+    path.write_text(yaml.safe_dump(limits))
+    return path
+
+
+def test_gate_passes_and_writes_summary(store, tmp_path, monkeypatch, capsys):
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    limits = thresholds(tmp_path, mae_max=1000)
+    call(evaluate_model, "--tracking_uri", store.uri, "--run_name", "besar", "--thresholds", limits)
+    assert "LOLOS" in capsys.readouterr().out
+    assert "**Hasil: LOLOS**" in summary.read_text()
+
+
+def test_gate_exits_nonzero_on_violation(store, tmp_path, capsys):
+    limits = thresholds(tmp_path, mae_max=0.001)
+    with pytest.raises(SystemExit) as error:
+        call(evaluate_model, "--tracking_uri", store.uri, "--thresholds", limits)
+    assert error.value.code == 1
+    assert "**Hasil: GAGAL**" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "option", [("--run_name", "tidak-ada"), ("--experiment_name", "tidak-ada")]
+)
+def test_gate_rejects_unknown_run_or_experiment(store, option):
+    with pytest.raises(SystemExit, match="GAGAL"):
+        call(evaluate_model, "--tracking_uri", store.uri, *option)
+
+
+def test_gate_rejects_unfinished_run(store):
+    experiment = store.client.get_experiment_by_name(EXPERIMENT).experiment_id
+    run = store.client.create_run(experiment, run_name="terputus")
+    with pytest.raises(SystemExit, match="FINISHED"):
+        call(evaluate_model, "--tracking_uri", store.uri, "--run_name", "terputus")
+    with pytest.raises(SystemExit, match="FINISHED"):
+        call(registry_ops, "--tracking_uri", store.uri, "register", "--run_name", "terputus")
+    store.client.delete_run(run.info.run_id)
+
+
+def test_best_version_is_selected_by_validation_rmse(production):
+    runs = {
+        v.version: production.client.get_run(v.run_id)
+        for v in production.client.search_model_versions(f"name='{MODEL}'")
+    }
+    best = min(runs, key=lambda version: runs[version].data.metrics["val_rmse"])
+    active = production.client.get_model_version_by_alias(MODEL, "production")
+    assert str(active.version) == str(best) and active.current_stage == "Production"
+    assert runs[active.version].info.run_name == "besar"
+
+
+def test_promotion_is_refused_when_gate_fails(store, monkeypatch):
+    monkeypatch.setattr(evaluate_model, "check_thresholds", lambda *_: ["mae terlalu besar"])
+    with pytest.raises(SystemExit, match="mae terlalu besar"):
+        call(registry_ops, "--tracking_uri", store.uri, "promote", "--best", "--stage", "Staging")
+
+
+def test_promotion_is_refused_for_other_data_version(store, monkeypatch):
+    monkeypatch.setattr(registry_ops, "get_dvc_md5", lambda *_: "versi-lain")
+    with pytest.raises(SystemExit, match="Promosi ditolak"):
+        call(
+            registry_ops,
+            "--tracking_uri",
+            store.uri,
+            "promote",
+            "--version",
+            1,
+            "--stage",
+            "Staging",
+        )
+    with pytest.raises(SystemExit, match="Tidak ada versi"):
+        call(registry_ops, "--tracking_uri", store.uri, "promote", "--best", "--stage", "Staging")
+
+
+def test_list_and_export_describe_production(production, tmp_path, capsys):
+    call(registry_ops, "--tracking_uri", production.uri, "list")
+    assert "production" in capsys.readouterr().out
+    output = tmp_path / "reference.yaml"
+    call(registry_ops, "--tracking_uri", production.uri, "export", "--output", output)
+    reference = yaml.safe_load(output.read_text())
+    assert reference["stage"] == "Production" and reference["run_name"] == "besar"
+    assert reference["data_source"] == "simulation"
+
+
+def test_serving_snapshot_matches_production(production, tmp_path):
+    prepare_serving.prepare(production.uri, tmp_path)
+    reference = json.loads((tmp_path / "model_reference.json").read_text())
+    active = production.client.get_model_version_by_alias(MODEL, "production")
+    assert reference["run_id"] == active.run_id
+    request = json.loads((tmp_path / "request.json").read_text())["dataframe_split"]
+    model = mlflow.pyfunc.load_model(str(tmp_path / "model"))
+    assert request["columns"] == model.metadata.get_input_schema().input_names()
+
+
+def test_inference_check_loads_production(production, capsys):
+    call(inference_check, "--tracking_uri", production.uri)
+    assert "[OK]" in capsys.readouterr().out
+
+
+def test_api_reuses_valid_production_model(production, monkeypatch):
+    monkeypatch.setattr(serving, "TRACKING_URI", production.uri)
+    monkeypatch.setattr(
+        serving.subprocess, "run", lambda *a, **k: pytest.fail("model tidak perlu dilatih ulang")
+    )
+    model, version = serving.initialize_model()
+    assert version.run_id == model.metadata.run_id
+
+
+def test_api_retrains_when_data_version_changes(production, monkeypatch):
+    commands = []
+    monkeypatch.setattr(serving, "TRACKING_URI", production.uri)
+    monkeypatch.setattr(serving, "verify_data_version", lambda *_: "versi-lain")
+    monkeypatch.setattr(serving.subprocess, "run", lambda cmd, check: commands.append(cmd[2]))
+    serving.initialize_model()
+    assert commands[:2] == ["src.models.train", "src.models.evaluate_model"]
+    assert commands[2:] == ["src.models.registry_ops"] * 3
+
+
+def test_register_best_writes_metadata(store, tmp_path):
+    output = tmp_path / "metadata.md"
+    call(register_best, "--tracking_uri", store.uri, "--output", output)
+    assert "`besar`" in output.read_text() and "`simulation`" in output.read_text()
+
+
+def test_real_model_reproduces_published_report(store, tmp_path, monkeypatch):
+    """Angka pada model card harus dapat dihasilkan ulang dari kode dan data terversi."""
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", store.uri)
+    config = train_openaq.load_config()
+    if store.client.get_experiment_by_name(config["experiment"]) is None:
+        location = (store.root / "openaq").as_uri()
+        store.client.create_experiment(config["experiment"], artifact_location=location)
+    output = tmp_path / "report.json"
+    call(train_openaq, "--report", output, "--register")
+    result, published = (
+        json.loads(Path(path).read_text()) for path in (output, train_openaq.REPORT_FILE)
+    )
+    for name in ("model", "persistence", "hourly_mean"):
+        actual = result["test"]["overall"]["metrics"][name]
+        assert actual == pytest.approx(published["test"]["overall"]["metrics"][name], abs=0.02)
+    assert result["gate"]["passed"]
+    assert store.client.get_model_version_by_alias(config["model_name"], "candidate")

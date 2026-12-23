@@ -43,7 +43,7 @@ def samples(report):
 
 def render(path):
     path = Path(path)
-    rows = [("pm25_live_report_available", {}, 0)]
+    rows: list[tuple[str, dict, float]] = [("pm25_live_report_available", {}, 0)]
     if path.exists():
         rows = list(samples(json.loads(path.read_text(encoding="utf-8"))))
     lines = []

@@ -1,1 +1,4 @@
 ruff==0.17.8
+mypy==2.5.0
+types-PyYAML==6.0.12.20261220
+types-requests==2.33.0.20261030
