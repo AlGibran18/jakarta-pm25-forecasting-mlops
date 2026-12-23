@@ -42,7 +42,7 @@ Prinsip kerja yang diminta pemilik:
 | 3 | Model yang jujur | Selesai, di-merge lewat PR #19. Model `pm25-openaq`; lihat `docs/model_card.md`. Data uji mulai 2022 tidak boleh dipakai untuk memilih model. API belum memakainya |
 | 4 | Drift dan retraining | Kode di-merge lewat PR #20; menunggu `OWM_API_KEY` untuk putaran pertama |
 | 5 | Kualitas rekayasa | Selesai, di-merge lewat PR #21. Tanpa Dependabot atas keputusan pemilik; rilis `v0.5.0` diterbitkan pemilik |
-| 6 | Presentasi portofolio | Di branch `feat/portfolio`. README ringkas; laporan panjang di `docs/PANDUAN.md` |
+| 6 | Presentasi portofolio | Selesai, PR #22, rilis v0.5.0 |
 
 Cara memeriksa tahap 1: `git log --oneline -5`, `ls Makefile pyproject.toml requirements-lint.txt`, lalu `make check` setelah `make install` dan `make data`.
 
@@ -111,3 +111,24 @@ Setiap PR berisi: ringkasan perubahan, alasan, cara menguji, dan hal yang belum 
 - Stage Model Registry sudah deprecated di MLflow 3.x tetapi masih dipakai bersama alias; saat mempromosikan ke Production, hapus alias `staging` yang basi.
 - Registry di CI bersifat sementara; jangan mengklaimnya sebagai registry permanen.
 - Pemilik bekerja di VS Code dengan WSL Ubuntu (clone di `~/projects/`), kadang di GitHub Codespaces. Jangan mengasumsikan path Windows.
+
+## Titik lanjut: data OpenWeatherMap asli (23 Desember 2026)
+
+Branch `fix/owm-retry`, belum di-merge dan belum ada PR. Secret `OWM_API_KEY` sudah terpasang dan kuncinya valid.
+
+Hasil aksi `check-api` dari GitHub Actions:
+
+| Permintaan | Hasil |
+| --- | --- |
+| Data saat ini | HTTP 200 |
+| Riwayat 1 hari dan 3 hari terakhir | HTTP 200 (25 dan 73 baris) |
+| Riwayat 7 hari terakhir | Tidak dijawab dalam 45 detik |
+| Riwayat 1 hari yang berakhir 3, 7, 30, dan 365 hari lalu | Tidak dijawab dalam 45 detik |
+
+Belum diketahui apakah ini gangguan sementara atau batasan layanan. Belum ada putaran pemantauan dengan data asli yang berhasil.
+
+Langkah berikutnya:
+
+1. Jalankan `check-api` lagi. Bila riwayat lama sudah dijawab, jalankan `run` lalu `compare-sources`.
+2. Bila tetap tidak dijawab, usulkan pengumpulan harian yang menyimpan data di branch `live-state`. Jadwal mingguan tidak cukup karena hanya sekitar 3 hari terakhir yang terbaca.
+3. Jangan mengganti data yang hilang dengan simulasi.
