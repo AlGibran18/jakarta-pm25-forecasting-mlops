@@ -10,7 +10,7 @@ on:
       action:
         description: "Tindakan"
         type: choice
-        options: [run, force-retrain, rollback, compare-sources]
+        options: [run, force-retrain, rollback, compare-sources, check-api]
         default: run
       reason:
         description: "Alasan (wajib untuk rollback)"
@@ -70,8 +70,13 @@ jobs:
           else
             git worktree add --orphan -b live-state state
           fi
+      - name: Periksa apakah API menjawab
+        if: steps.key.outputs.ready == 'true' && env.ACTION == 'check-api'
+        env:
+          OWM_API_KEY: ${{ secrets.OWM_API_KEY }}
+        run: python -m src.data.ingest_owm --check | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Tarik data OpenWeatherMap
-        if: steps.key.outputs.ready == 'true' && env.ACTION != 'rollback'
+        if: steps.key.outputs.ready == 'true' && env.ACTION != 'rollback' && env.ACTION != 'check-api'
         env:
           OWM_API_KEY: ${{ secrets.OWM_API_KEY }}
         run: |
@@ -98,7 +103,7 @@ jobs:
           REASON: ${{ inputs.reason }}
         run: python -m src.monitoring.live rollback --reason "${REASON:?Alasan rollback wajib diisi}"
       - name: Simpan status ke branch live-state
-        if: steps.key.outputs.ready == 'true'
+        if: steps.key.outputs.ready == 'true' && env.ACTION != 'check-api'
         run: |
           cp docs/live_state_readme.md state/README.md
           cd state

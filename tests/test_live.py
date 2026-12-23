@@ -199,3 +199,10 @@ def test_owm_requires_key():
     start = pd.Timestamp("2024-01-01", tz="UTC")
     with pytest.raises(ValueError, match="OWM_API_KEY"):
         ingest_owm.fetch_history("", start, start)
+
+
+def test_owm_check_reports_each_case_without_key(owm, capsys):
+    owm(401, 200, ingest_owm.requests.ReadTimeout(KEY), 200)
+    results = ingest_owm.check_api(KEY, pd.Timestamp("2026-01-01", tz="UTC"))
+    assert list(results.values())[:3] == ["HTTP 401", "HTTP 200, 1 baris", "ReadTimeout"]
+    assert KEY not in capsys.readouterr().out

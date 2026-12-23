@@ -36,6 +36,7 @@ Isi secret `OWM_API_KEY` di **Settings → Secrets and variables → Actions**. 
 | `run` | Satu putaran biasa |
 | `force-retrain` | Melatih penantang walau tidak ada pemicu; aturan promosi tetap berlaku |
 | `rollback` | Mengaktifkan kembali model sebelumnya |
+| `check-api` | Memeriksa apakah OpenWeatherMap menjawab, tanpa mengubah status |
 | `compare-sources` | Mengukur selisih estimasi OpenWeatherMap terhadap stasiun pada November 2020 – April 2025 |
 
 ## Mencoba tanpa kunci

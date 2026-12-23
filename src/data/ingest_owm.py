@@ -80,13 +80,50 @@ def fetch_history(api_key, start, end):
     return df
 
 
+def check_api(api_key, now):
+    """Uji beberapa permintaan kecil dan laporkan status serta waktunya, tanpa kunci."""
+    base = HISTORY_URL.removesuffix("/history")
+    place = {"lat": LATITUDE, "lon": LONGITUDE}
+
+    def history(days, ago=0):
+        end = now - pd.Timedelta(days=ago)
+        start = end - pd.Timedelta(days=days)
+        return {**place, "start": int(start.timestamp()), "end": int(end.timestamp())}
+
+    cases = {
+        "kunci sengaja salah": (base, place, "bukan-kunci"),
+        "data saat ini": (base, place, api_key),
+        "riwayat 1 hari terakhir": (HISTORY_URL, history(1), api_key),
+        "riwayat 7 hari terakhir": (HISTORY_URL, history(7), api_key),
+        "riwayat 1 hari, setahun lalu": (HISTORY_URL, history(1, 365), api_key),
+    }
+    results = {}
+    for name, (url, params, key) in cases.items():
+        started = time.monotonic()
+        try:
+            response = requests.get(url, params={**params, "appid": key}, timeout=TIMEOUT)
+            outcome = f"HTTP {response.status_code}"
+            if response.status_code == 200:
+                outcome += f", {len(response.json().get('list', []))} baris"
+        except requests.RequestException as error:
+            outcome = type(error).__name__
+        results[name] = outcome
+        print(f"- {name}: {outcome} ({time.monotonic() - started:.1f} detik)")
+    return results
+
+
 def main():
     load_dotenv()
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--start", required=True)
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--start", help="awal riwayat, misalnya 2024-01-01")
+    mode.add_argument("--check", action="store_true", help="hanya periksa apakah API menjawab")
     p.add_argument("--end", default=None, help="kosong = sekarang")
     p.add_argument("--output", default=get_dataset("owm_live").raw)
     args = p.parse_args()
+    if args.check:
+        check_api(os.getenv("OWM_API_KEY", ""), pd.Timestamp.now("UTC").floor("h"))
+        return
     end = pd.Timestamp(args.end, tz="UTC") if args.end else pd.Timestamp.now("UTC").floor("h")
     df = fetch_history(os.getenv("OWM_API_KEY", ""), pd.Timestamp(args.start, tz="UTC"), end)
     path = Path(args.output)
