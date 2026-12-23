@@ -51,15 +51,15 @@ GitHub Actions menjalankan seluruh alur: lint, tes, uji Docker, pelatihan, evalu
 
 ## Tampilan sistem
 
-Gambar diambil dari layanan yang berjalan di [GitHub Actions](https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/actions/runs/51279918535) pada 23 Desember 2026, lalu dipotong ke bagian utamanya.
+Gambar diambil dari layanan yang berjalan di [GitHub Actions](https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/actions/runs/51306661974) pada 23 Desember 2026, lalu dipotong ke bagian utamanya.
 
-**Tiga replika serving di Grafana.** Trafik dan prediksinya berasal dari model demo dengan **data simulasi**.
+**Tiga replika serving di Grafana.** Model `pm25-openaq` dilatih dari data stasiun. Trafiknya memutar ulang data uji 2022–2025, jadi angkanya bukan kondisi udara saat ini.
 
-![Dashboard Grafana: tiga replika aktif, throughput, latensi, dan distribusi prediksi](docs/images/grafana-serving.png)
+![Dashboard Grafana: model pm25-openaq, tiga replika aktif, throughput, latensi, dan distribusi prediksi](docs/images/grafana-serving.png)
 
-**Drift dan pelatihan ulang.** Dashboard ini memakai **data simulasi**, seperti tertulis di panel pertama. MAE 1,63 dan perbaikan 66,3% **bukan** hasil kualitas udara nyata.
+**Drift dan pelatihan ulang.** Laporan asli putaran kedua, dihitung dari **estimasi Open-Meteo**, bukan pengukuran stasiun. Model penantang (9,28) hampir sama dengan model aktif (9,29), jadi tidak dipromosikan.
 
-![Dashboard Grafana: PSI dan KS per polutan dengan sumber data simulation](docs/images/grafana-drift.png)
+![Dashboard Grafana: PSI dan KS per polutan dengan sumber data openmeteo_live](docs/images/grafana-drift.png)
 
 <details>
 <summary><b>Run model data nyata di MLflow</b>, lengkap dengan versi data dan status gerbang kualitas</summary>
