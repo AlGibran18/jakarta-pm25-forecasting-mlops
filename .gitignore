@@ -229,3 +229,6 @@ reports/
 docs/reports/
 docs/evidence/
 docs/lk09/
+
+# Status jalur hidup (branch live-state)
+/state/

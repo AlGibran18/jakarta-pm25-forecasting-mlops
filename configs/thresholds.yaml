@@ -13,3 +13,9 @@ r2_min: null     # LK-01 tidak menetapkan ambang R2
 openaq_historical:
   mae_max: 15.0
   mae_skill_min: 0.05
+
+# Jalur hidup OpenWeatherMap. Targetnya estimasi, jadi angka ini tidak setara dengan akurasi
+# terhadap stasiun. Syaratnya sama dengan data nyata.
+owm_live:
+  mae_max: 15.0
+  mae_skill_min: 0.05
