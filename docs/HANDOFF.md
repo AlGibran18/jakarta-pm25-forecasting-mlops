@@ -1,6 +1,6 @@
-# Serah Terima ke Mode Code: Proyek Portofolio PM2.5 Jakarta
+# Catatan Pengembangan: Proyek Portofolio PM2.5 Jakarta
 
-Dokumen ini adalah instruksi lengkap untuk melanjutkan pengerjaan di Claude Code. Baca seluruhnya sebelum mengubah apa pun.
+Dokumen ini memuat aturan dan rencana pengembangan proyek. Baca seluruhnya sebelum mengubah apa pun.
 
 ## 1. Tujuan
 
@@ -111,11 +111,3 @@ Setiap PR berisi: ringkasan perubahan, alasan, cara menguji, dan hal yang belum 
 - Stage Model Registry sudah deprecated di MLflow 3.x tetapi masih dipakai bersama alias; saat mempromosikan ke Production, hapus alias `staging` yang basi.
 - Registry di CI bersifat sementara; jangan mengklaimnya sebagai registry permanen.
 - Pemilik bekerja di VS Code dengan WSL Ubuntu (clone di `~/projects/`), kadang di GitHub Codespaces. Jangan mengasumsikan path Windows.
-
-## 8. Cara memulai sesi mode code
-
-1. Buka repo `jakarta-pm25-forecasting-mlops` di Claude Code dan pastikan akun GitHub terhubung agar bisa membuat branch dan PR.
-2. Letakkan file ini sebagai `CLAUDE.md` (atau `docs/HANDOFF.md`).
-3. Instruksi pembuka yang disarankan:
-
-> Baca `CLAUDE.md`. Periksa status tahap 1 (merge atau belum), selesaikan bila belum, lalu kerjakan tahap 2 sampai 6 berurutan. Satu branch dan satu PR per tahap, jangan push ke `main`, verifikasi dengan `make check` dan baca log CI sebelum melapor. Berhenti dan tanya saya bila butuh kunci API, keputusan lisensi data, atau ada hal yang tidak bisa diverifikasi.
