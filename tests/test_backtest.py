@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -14,7 +17,10 @@ from src.models.backtest import (
 )
 from src.models.evaluate_model import check_thresholds, load_thresholds
 from src.models.openaq import load_config
+from src.models.train import get_dvc_md5
 from src.models.tune import choose_feature_set
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture
@@ -126,3 +132,15 @@ def test_real_data_gate_requires_beating_persistence():
     assert check_thresholds({"mae": 9.0, "mae_skill": 0.10}, limits) == []
     assert "mae_skill" in check_thresholds({"mae": 9.0, "mae_skill": 0.04}, limits)[0]
     assert check_thresholds({"mae": 9.0}, limits)  # skill hilang tidak boleh lolos
+
+
+def test_published_report_matches_versioned_data_and_model():
+    report = json.loads((ROOT / "docs/experiments_openaq.json").read_text())
+    selected = load_config(ROOT / "configs/model_openaq.yaml")
+    pointer = ROOT / "data/processed/features_openaq.csv.dvc"
+    assert report["data"]["features_md5"] == get_dvc_md5(pointer)
+    assert report["data"]["features_md5"] == selected["selection"]["features_md5"]
+    assert report["model"]["feature_set"] == selected["feature_set"]
+    assert report["data"]["test_start"] == load_config()["test_start"]
+    limits = load_thresholds(section="openaq_historical")
+    assert check_thresholds(report["test"]["overall"]["metrics"]["model"], limits) == []
