@@ -2,6 +2,12 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan nomor versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [Belum dirilis]
+
+### Diperbaiki
+
+- Penarikan riwayat OpenWeatherMap mencoba ulang saat koneksi lambat atau server sibuk, dan menyebutkan jenis galatnya.
+
 ## [0.5.0] - 2026-12-23
 
 Rilis bertag pertama. Merangkum pengembangan sejak versi tugas kuliah.

@@ -5,6 +5,7 @@ Nilainya adalah estimasi model OpenWeatherMap, bukan pengukuran stasiun.
 
 import argparse
 import os
+import time
 from datetime import timedelta
 from pathlib import Path
 
@@ -18,7 +19,9 @@ from src.features.schema import POLLUTANTS
 HISTORY_URL = "https://api.openweathermap.org/data/2.5/air_pollution/history"
 # Koordinat stasiun OpenAQ, agar kedua sumber dapat dibandingkan pada lokasi yang sama.
 LATITUDE, LONGITUDE = -6.182536, 106.834236
-CHUNK = timedelta(days=90)
+CHUNK = timedelta(days=30)
+TIMEOUT = (10, 45)  # detik: koneksi, jawaban
+RETRY_DELAYS = (2, 5, 15)
 
 
 def request_chunk(api_key, start, end):
@@ -29,14 +32,21 @@ def request_chunk(api_key, start, end):
         "end": int(end.timestamp()),
         "appid": api_key,
     }
-    try:
-        response = requests.get(HISTORY_URL, params=params, timeout=60)
-    except requests.RequestException:
-        # Pesan asli memuat URL beserta API key.
-        raise RuntimeError("Koneksi OpenWeatherMap gagal") from None
-    if response.status_code != 200:
-        raise RuntimeError(f"OpenWeatherMap gagal: HTTP {response.status_code}")
-    return response.json().get("list", [])
+    for attempt, delay in enumerate([*RETRY_DELAYS, None], 1):
+        try:
+            response = requests.get(HISTORY_URL, params=params, timeout=TIMEOUT)
+            if response.status_code == 200:
+                return response.json().get("list", [])
+            problem = f"HTTP {response.status_code}"
+            temporary = response.status_code == 429 or response.status_code >= 500
+        except requests.RequestException as error:
+            # Hanya jenis galatnya: pesan asli memuat URL beserta API key.
+            problem, temporary = type(error).__name__, True
+        if not temporary or delay is None:
+            raise RuntimeError(
+                f"OpenWeatherMap gagal pada {start:%Y-%m-%d} setelah {attempt} percobaan: {problem}"
+            )
+        time.sleep(delay)
 
 
 def parse_records(records):

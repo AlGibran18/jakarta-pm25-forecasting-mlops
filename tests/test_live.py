@@ -1,5 +1,7 @@
 import json
+import traceback
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -13,6 +15,7 @@ from src.monitoring.live import load_config, retrain_reasons, run, summarize
 from src.monitoring.store import ModelStore, decide_promotion
 
 NOW = datetime(2026, 12, 1, tzinfo=UTC)
+KEY = "private-test-key"
 LIMITS = {"mae_max": 15.0, "mae_skill_min": 0.05}
 
 
@@ -150,14 +153,49 @@ def test_owm_history_joins_chunks_without_duplicates(monkeypatch):
     assert set(df["source"]) == {"owm_live"}
 
 
-def test_owm_errors_never_expose_key(monkeypatch):
-    def fail(*args, **kwargs):
-        raise ingest_owm.requests.ConnectionError("https://x/?appid=private-test-key")
+@pytest.fixture
+def owm(monkeypatch):
+    """Ganti jaringan dengan daftar jawaban; kembalikan pemanggil dan jumlah permintaan."""
 
-    monkeypatch.setattr(ingest_owm.requests, "get", fail)
+    def prepare(*answers):
+        calls = []
+
+        def get(*args, **kwargs):
+            calls.append(kwargs)
+            answer = answers[min(len(calls), len(answers)) - 1]
+            if isinstance(answer, Exception):
+                raise answer
+            return SimpleNamespace(status_code=answer, json=lambda: {"list": ["data"]})
+
+        monkeypatch.setattr(ingest_owm.requests, "get", get)
+        monkeypatch.setattr(ingest_owm.time, "sleep", lambda seconds: None)
+        start = pd.Timestamp("2024-01-01", tz="UTC")
+        return calls, lambda: ingest_owm.request_chunk(KEY, start, start)
+
+    return prepare
+
+
+def test_owm_temporary_failures_are_retried(owm):
+    calls, request = owm(ingest_owm.requests.ReadTimeout("lambat"), 503, 429, 200)
+    assert request() == ["data"] and len(calls) == 4
+
+
+def test_owm_rejected_key_is_not_retried(owm):
+    calls, request = owm(401)
+    with pytest.raises(RuntimeError, match="1 percobaan: HTTP 401"):
+        request()
+    assert len(calls) == 1
+
+
+def test_owm_errors_never_expose_key(owm):
+    calls, request = owm(ingest_owm.requests.ConnectionError(f"https://x/?appid={KEY}"))
+    with pytest.raises(RuntimeError, match="4 percobaan: ConnectionError") as error:
+        request()
+    text = "".join(traceback.format_exception(error.value))
+    assert KEY not in text and len(calls) == 4
+
+
+def test_owm_requires_key():
     start = pd.Timestamp("2024-01-01", tz="UTC")
-    with pytest.raises(RuntimeError) as error:
-        ingest_owm.fetch_history("private-test-key", start, start + pd.Timedelta(days=1))
-    assert "private-test-key" not in str(error.value) and error.value.__suppress_context__
     with pytest.raises(ValueError, match="OWM_API_KEY"):
         ingest_owm.fetch_history("", start, start)
