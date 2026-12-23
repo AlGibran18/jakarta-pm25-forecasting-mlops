@@ -121,53 +121,56 @@ def main():
 
     health = request("http://127.0.0.1:3000/api/datasources/uid/prometheus/health", auth=True)
     assert health["status"] == "OK", health
-    dashboard = request("http://127.0.0.1:3000/api/dashboards/uid/pm25-serving", auth=True)[
-        "dashboard"
-    ]
-    assert len(dashboard["panels"]) == 10
-    for panel in dashboard["panels"]:
-        for target in panel["targets"]:
+    panels_checked = 0
+    for uid, count in (("pm25-serving", 10), ("pm25-drift", 8)):
+        dashboard = request(f"http://127.0.0.1:3000/api/dashboards/uid/{uid}", auth=True)[
+            "dashboard"
+        ]
+        assert len(dashboard["panels"]) == count
+        panels_checked += count
+        for panel in dashboard["panels"]:
+            for target in panel["targets"]:
 
-            def panel_has_data(target=target):
-                now = int(time.time() * 1000)
-                payload = {
-                    "from": str(now - 120000),
-                    "to": str(now),
-                    "queries": [
-                        {
-                            "refId": "A",
-                            "datasource": {"type": "prometheus", "uid": "prometheus"},
-                            "expr": target["expr"],
-                            "range": True,
-                            "instant": False,
-                            "intervalMs": 5000,
-                            "maxDataPoints": 120,
-                            "format": "time_series",
-                        }
-                    ],
-                }
-                result = request("http://127.0.0.1:3000/api/ds/query", payload, auth=True)[
-                    "results"
-                ]["A"]
-                assert not result.get("error"), result
-                values = [
-                    value
-                    for frame in result.get("frames", [])
-                    for column in frame.get("data", {}).get("values", [])[1:]
-                    for value in column
-                ]
-                return any(
-                    isinstance(value, (int, float)) and math.isfinite(value) for value in values
-                )
+                def panel_has_data(target=target):
+                    now = int(time.time() * 1000)
+                    payload = {
+                        "from": str(now - 120000),
+                        "to": str(now),
+                        "queries": [
+                            {
+                                "refId": "A",
+                                "datasource": {"type": "prometheus", "uid": "prometheus"},
+                                "expr": target["expr"],
+                                "range": True,
+                                "instant": False,
+                                "intervalMs": 5000,
+                                "maxDataPoints": 120,
+                                "format": "time_series",
+                            }
+                        ],
+                    }
+                    result = request("http://127.0.0.1:3000/api/ds/query", payload, auth=True)[
+                        "results"
+                    ]["A"]
+                    assert not result.get("error"), result
+                    values = [
+                        value
+                        for frame in result.get("frames", [])
+                        for column in frame.get("data", {}).get("values", [])[1:]
+                        for value in column
+                    ]
+                    return any(
+                        isinstance(value, (int, float)) and math.isfinite(value) for value in values
+                    )
 
-            eventually(panel_has_data, "data Grafana: " + panel["title"])
+                eventually(panel_has_data, "data Grafana: " + panel["title"])
     print(
         json.dumps(
             {
                 "prometheus_targets_up": args.expected,
                 "metrics": "passed",
                 "grafana_datasource": "healthy",
-                "grafana_panels_with_data": len(dashboard["panels"]),
+                "grafana_panels_with_data": panels_checked,
             },
             indent=2,
         )

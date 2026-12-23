@@ -75,6 +75,22 @@ services:
       retries: 12
       start_period: 60s
 
+  # Metrik drift dari laporan jalur hidup; berkas laporan dibaca saat scrape.
+  drift-exporter:
+    profiles: [monitoring]
+    image: pm25-jakarta-api:lk09
+    command: ["python", "-m", "src.monitoring.exporter"]
+    volumes:
+      - ${LIVE_STATE_DIR:-./state}:/state:ro
+    networks:
+      - mlops-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9108/metrics', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
   prometheus:
     profiles: [monitoring]
     image: prom/prometheus:v3.2.1
@@ -91,6 +107,8 @@ services:
       - mlops-network
     depends_on:
       model-serving:
+        condition: service_healthy
+      drift-exporter:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:9090/-/ready"]
