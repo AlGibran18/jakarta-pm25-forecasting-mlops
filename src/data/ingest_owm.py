@@ -94,8 +94,11 @@ def check_api(api_key, now):
         "kunci sengaja salah": (base, place, "bukan-kunci"),
         "data saat ini": (base, place, api_key),
         "riwayat 1 hari terakhir": (HISTORY_URL, history(1), api_key),
-        "riwayat 7 hari terakhir": (HISTORY_URL, history(7), api_key),
-        "riwayat 1 hari, setahun lalu": (HISTORY_URL, history(1, 365), api_key),
+        "riwayat 3 hari terakhir": (HISTORY_URL, history(3), api_key),
+        **{
+            f"riwayat 1 hari, {ago} hari lalu": (HISTORY_URL, history(1, ago), api_key)
+            for ago in (3, 7, 30, 365)
+        },
     }
     results = {}
     for name, (url, params, key) in cases.items():
