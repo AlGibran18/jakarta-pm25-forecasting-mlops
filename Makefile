@@ -5,7 +5,7 @@ RUN_NAME ?= local-$(shell date +%Y%m%d-%H%M%S)
 DVC_FILES = data/raw/air_quality_raw.csv.dvc data/processed/features.csv.dvc \
 	data/raw/openaq_jakarta_central.csv.dvc data/processed/features_openaq.csv.dvc
 
-.PHONY: help install lint format test check data train up down
+.PHONY: help install lint format test check data train tune-real train-real up down
 
 help:  ## Tampilkan daftar target
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -31,6 +31,12 @@ data:  ## Tarik dataset dari remote DVC untuk CI (dvc_ci_store)
 
 train:  ## Latih model dan catat ke MLflow (RUN_NAME dapat diubah)
 	$(PYTHON) -m src.models.train --run_name "$(RUN_NAME)"
+
+tune-real:  ## Pilih fitur dan hiperparameter model data nyata (hanya data validasi)
+	$(PYTHON) -m src.models.tune
+
+train-real:  ## Latih model data nyata terpilih dan nilai pada data uji
+	$(PYTHON) -m src.models.train_openaq --run_name "$(RUN_NAME)"
 
 up:  ## Jalankan layanan inti dengan Docker Compose
 	docker compose up -d --build --wait

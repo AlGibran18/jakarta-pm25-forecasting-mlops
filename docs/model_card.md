@@ -1,0 +1,81 @@
+# Model card: `pm25-openaq`
+
+> Model ini dilatih dari data stasiun yang bersifat *preliminary*. Hasilnya juga *preliminary* dan tidak boleh menjadi dasar peringatan kesehatan atau kebijakan.
+
+## Ringkasan
+
+| Hal | Keterangan |
+| --- | --- |
+| Tugas | Memprediksi PM2.5 tiga jam ke depan (µg/m³) |
+| Model | XGBoost regresi, `reg:absoluteerror` |
+| Interval | XGBoost kuantil 5% dan 95%, dikalibrasi secara konformal (CQR) untuk target cakupan 90% |
+| Data | Stasiun US Diplomatic Post: Jakarta Central, lihat [sumber dan atribusi](data_sources.md) |
+| Status | `candidate` di Model Registry, **belum melayani API**. API demo masih memakai model simulasi `pm25-xgboost` |
+
+## Hasil pada data uji
+
+Data uji: 1 Januari 2022 – 9 April 2025, 5.700 baris. Periode ini dipisahkan sebelum pemilihan fitur dan tuning.
+
+| Metode | MAE | RMSE | R² |
+| --- | ---: | ---: | ---: |
+| **Model** | **9,31** | **13,14** | **0,52** |
+| Persistence (prediksi = nilai sekarang) | 10,29 | 15,05 | 0,37 |
+| Rata-rata per jam | 16,20 | 20,13 | -0,12 |
+
+MAE model **9,6% lebih kecil** daripada persistence, dengan rentang 95% dari bootstrap mingguan 6,9% – 12,1%. Pada data validasi perbaikannya 18,2% (10,27 dibanding 12,55), jadi hasil uji lebih rendah daripada yang terlihat saat pengembangan.
+
+### Per tahun
+
+| Tahun | Baris | MAE model | MAE persistence | Perbaikan | Cakupan interval |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2022 | 3.282 | 8,83 | 9,76 | 9,5% | 90,3% |
+| 2023 | 1.331 | 12,21 | 13,18 | 7,4% | 90,3% |
+| 2024 | 232 | 9,23 | 10,16 | 9,1% | 86,6% |
+| 2025 (sampai April) | 855 | 6,64 | 7,89 | 15,8% | 82,3% |
+
+Tahun 2024 hanya memiliki 232 baris, jadi angkanya kurang dapat diandalkan.
+
+### Interval ketidakpastian
+
+Cakupan keseluruhan 88,9% dari target 90%, dengan lebar rata-rata 45 µg/m³. Interval selebar ini menunjukkan ketidakpastian prediksi per jam memang besar. Jaminan konformal tidak berlaku penuh karena distribusi data berubah dari waktu ke waktu, terlihat dari cakupan 2025.
+
+## Kelemahan utama: jam berpolusi tinggi
+
+Pada 563 baris dengan PM2.5 aktual 55 µg/m³ atau lebih, **model lebih buruk daripada persistence**: MAE 21,98 dibanding 20,36. Cakupan intervalnya hanya 71,9%.
+
+Baris ini dipilih berdasarkan nilai yang baru diketahui kemudian, sehingga semua metode yang memprediksi mendekati nilai tengah akan tampak lebih buruk. Meski begitu, prediksi model terlalu rendah pada 94,0% baris ini, rata-rata 21,4 µg/m³ di bawah nilai aktual. **Jangan memakainya untuk mendeteksi atau memperingatkan episode polusi.**
+
+## Cara model dipilih
+
+1. **Pembagian waktu:** enam lipatan validasi maju bertahap, masing-masing enam bulan, dari 2019 sampai 2021. Label latih selalu lebih awal daripada awal validasi.
+2. **Fitur:** fitur dasar (PM2.5 saat ini, lag 1–6 jam, jam WIB) dibandingkan dengan tambahan riwayat 24 jam dan kalender. Fitur tambahan menurunkan MAE validasi dari 10,69 menjadi 10,31. Syarat pemakaiannya, minimal 1%, ditetapkan sebelumnya.
+3. **Hiperparameter:** 40 percobaan Optuna, dipilih dari rata-rata MAE enam lipatan. MAE validasi setelah tuning sedikit optimistis karena lipatan yang sama dipakai untuk memilih.
+4. **Data uji:** dinilai setelah konfigurasi dibekukan di Git. CI melatih ulang model terpilih dan menerapkan syarat lolos, bukan memilih model.
+
+Protokol ada di [configs/experiment_openaq.yaml](../configs/experiment_openaq.yaml), konfigurasi terpilih di [configs/model_openaq.yaml](../configs/model_openaq.yaml), dan seluruh angka di [experiments_openaq.json](experiments_openaq.json).
+
+## Syarat lolos
+
+Model harus memenuhi MAE maksimal 15 µg/m³ (LK-01) **dan** MAE minimal 5% lebih kecil daripada persistence. Syarat kedua ditambahkan karena persistence saja sudah lolos ambang 15.
+
+## Batasan
+
+- Satu stasiun di Jakarta Pusat. Hasil tidak mewakili seluruh Jakarta.
+- Data berhenti pada April 2025. Akurasi hari ini tidak diketahui.
+- Tidak memakai data cuaca, kebakaran, atau lalu lintas.
+- Data 2023–2024 sangat berlubang, sehingga evaluasi condong ke periode saat alat beroperasi.
+- Model belum diuji dengan masukan OpenWeatherMap, yang berupa estimasi dan bukan pengukuran stasiun ini.
+
+## Penggunaan
+
+**Sesuai untuk:** pembelajaran, demonstrasi MLOps, dan pembanding bagi model lain.
+
+**Tidak disarankan untuk:** peringatan kesehatan, deteksi episode polusi, kebijakan publik, atau lokasi selain stasiun ini.
+
+## Mengulang hasil
+
+```bash
+make data
+make tune-real    # opsional, beberapa menit; hanya memakai data validasi
+make train-real   # melatih model terpilih dan menilai data uji
+```

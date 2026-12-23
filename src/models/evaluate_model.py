@@ -15,7 +15,19 @@ import mlflow
 import yaml
 from mlflow import MlflowClient
 
-LIMITS = [("rmse", "rmse_max", "max"), ("mae", "mae_max", "max"), ("r2", "r2_min", "min")]
+LIMITS = [
+    ("rmse", "rmse_max", "max"),
+    ("mae", "mae_max", "max"),
+    ("r2", "r2_min", "min"),
+    ("mae_skill", "mae_skill_min", "min"),
+]
+
+
+def load_thresholds(path="configs/thresholds.yaml", section=None):
+    """Ambang tingkat atas untuk model demo; `section` untuk dataset lain."""
+    with open(path, encoding="utf-8") as f:
+        config = yaml.safe_load(f) or {}
+    return config[section] if section else config
 
 
 def check_thresholds(metrics, thresholds):

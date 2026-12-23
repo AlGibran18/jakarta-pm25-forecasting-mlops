@@ -5,3 +5,11 @@
 mae_max: 15.0    # MAE data uji harus <= nilai ini (ditetapkan di LK-01)
 rmse_max: null   # LK-01 tidak menetapkan ambang RMSE (RMSE hanya metrik pendukung)
 r2_min: null     # LK-01 tidak menetapkan ambang R2
+
+# Data nyata (ditetapkan sebelum data uji dibuka). MAE 15 tetap berlaku, tetapi terlalu
+# longgar sendirian karena persistence sudah mencapai 11-14 pada data validasi. Karena itu
+# model juga wajib memiliki MAE minimal 5% lebih kecil daripada persistence; angka 5%
+# mengikuti syarat perbaikan antarmodel dari LK-01.
+openaq_historical:
+  mae_max: 15.0
+  mae_skill_min: 0.05

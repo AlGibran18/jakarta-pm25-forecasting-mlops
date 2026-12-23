@@ -122,6 +122,7 @@ Struktur proyek memisahkan data mentah, data olahan, source code, eksperimen, mo
 ├── requirements.txt            # Dependensi inti pelatihan model
 ├── requirements-dev.txt        # Dependensi pengembangan dan pengujian
 ├── requirements-lint.txt       # Versi ruff yang dipatok
+├── requirements-tune.txt       # Optuna untuk tuning model data nyata
 ├── requirements-mlflow.txt     # Dependensi server MLflow
 ├── requirements-serving.txt    # Dependensi layanan inferensi
 ├── run_experiments.sh          # Menjalankan variasi eksperimen model
@@ -336,6 +337,25 @@ Dataset aktif menghasilkan 191 sampel train, 65 validation, dan 65 test, dengan 
 Baseline persistence pada test MAE: **4.5608 ug/m3**. Angka di atas berasal dari simulasi berlabel, bukan evaluasi data aktual.
 
 [Metadata hasil terpilih](docs/model_metadata.md) · [Metadata JSON semua run](docs/experiments.json). 
+
+### Model Data Nyata
+
+Model `pm25-openaq` dilatih dari pengukuran stasiun Jakarta Central dan diuji pada Januari 2022 – April 2025, periode yang tidak dipakai saat memilih model.
+
+| Metode | MAE (µg/m³) | RMSE | R² |
+| --- | ---: | ---: | ---: |
+| **XGBoost** | **9,31** | **13,14** | **0,52** |
+| Persistence (prediksi = nilai sekarang) | 10,29 | 15,05 | 0,37 |
+| Rata-rata per jam | 16,20 | 20,13 | -0,12 |
+
+MAE model 9,6% lebih kecil daripada persistence. **Namun, saat PM2.5 mencapai 55 µg/m³ atau lebih, model lebih buruk daripada persistence**, jadi tidak cocok untuk memperingatkan episode polusi. Hasil ini *preliminary* karena data stasiunnya belum divalidasi penuh. API demo belum memakai model ini.
+
+```bash
+make tune-real    # memilih fitur dan hiperparameter dari data validasi 2019–2021
+make train-real   # melatih model terpilih, menilai data uji, dan menerapkan syarat lolos
+```
+
+[Model card: metode, hasil per tahun, dan batasan](docs/model_card.md)
 
 ## Model Registry dan Kesiapan Inferensi
 
