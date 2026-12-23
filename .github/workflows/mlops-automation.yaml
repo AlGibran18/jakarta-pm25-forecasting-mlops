@@ -42,35 +42,44 @@ permissions:
 env:
   PYTHON_VERSION: "3.12"
   DVC_NO_ANALYTICS: "1"
+  MLFLOW_DISABLE_TELEMETRY: "true"
   RUN_NAME: ci-${{ github.run_number }}
 
+# Commit baru pada PR yang sama menghentikan putaran lama; putaran di main selalu diselesaikan.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Urutan: lint dan tes berjalan bersamaan, lalu Docker dan pelatihan berjalan bersamaan.
+# Pendaftaran ke Registry tetap menunggu semuanya lulus.
 jobs:
-  # ---------------- Pemeriksaan kode: lint dan format ----------------
+  # ---------------- Pemeriksaan kode: lint, format, dan tipe ----------------
   lint:
-    name: "0. Lint dan format (ruff)"
+    name: "0. Lint, format, dan tipe"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: requirements-lint.txt
-      - name: Pasang ruff
+      - name: Pasang ruff dan mypy
         run: pip install -r requirements-lint.txt
       - name: Periksa kode
         run: ruff check .
       - name: Periksa format
         run: ruff format --check .
+      - name: Periksa tipe
+        run: mypy
 
-  # ---------------- Tahap 1: Automated Testing ----------------
+  # ---------------- Automated Testing ----------------
   test:
-    name: "1. Unit test (pytest)"
-    needs: lint
+    name: "1. Unit test dan cakupan"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -78,12 +87,35 @@ jobs:
         run: pip install -r requirements-dev.txt
       - name: Pulihkan dataset DVC sebelum seluruh pengujian
         run: make data
+      - name: Jalankan pytest dengan batas cakupan
+        run: |
+          pytest -v --cov --cov-report=term --cov-report=markdown:coverage.md --cov-fail-under=80
+      - name: Ringkasan cakupan
+        if: always()
+        run: |
+          if [ -f coverage.md ]; then
+            { echo '### Cakupan tes'; cat coverage.md; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # ---------------- Layanan Docker, serving, monitoring, dan pemindaian ----------------
+  docker:
+    name: "2. Layanan Docker dan observability"
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Pasang dependensi
+        run: pip install -r requirements-dev.txt
+      - name: Pulihkan dataset DVC
+        run: make data
       - name: Validasi manifest Compose
         run: |
           docker compose --profile monitoring config --quiet
           docker run --rm --entrypoint /bin/promtool -v "$PWD/prometheus.yml:/etc/prometheus/prometheus.yml:ro" prom/prometheus:v3.2.1 check config /etc/prometheus/prometheus.yml
-      - name: Jalankan pytest
-        run: pytest -v
       - name: Jalankan dua layanan Compose
         run: docker compose up -d --build --wait --wait-timeout 240
       - name: Verifikasi komunikasi, prediksi, lineage, dan persistensi volume
@@ -115,6 +147,28 @@ jobs:
         run: python -m src.observability.load --duration 20 --rps 9
       - name: Verifikasi scraping metrik dan data pada seluruh panel Grafana
         run: python tests/smoke_observability.py
+      - name: Pasang Trivy
+        id: trivy
+        continue-on-error: true
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+      # Hanya melaporkan: temuan perlu dinilai dulu sebelum dijadikan syarat lulus.
+      - name: Pindai kerentanan image
+        if: steps.trivy.outcome == 'success'
+        continue-on-error: true
+        run: |
+          {
+            echo '### Kerentanan HIGH dan CRITICAL yang sudah punya perbaikan'
+            for image in pm25-jakarta-api:lk09 pm25-jakarta-mlflow:lk09 pm25-jakarta-model:production; do
+              echo "#### \`$image\`"
+              echo '```'
+              trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+                --timeout 5m "$image"
+              echo '```'
+            done
+          } | tee trivy-report.md
+          head -c 900000 trivy-report.md >> "$GITHUB_STEP_SUMMARY"
       - name: Log layanan untuk diagnosis
         if: failure()
         run: |
@@ -124,14 +178,14 @@ jobs:
         if: always()
         run: docker compose --profile monitoring down
 
-  # ---------------- Tahap 2: Automated Training ----------------
+  # ---------------- Automated Training ----------------
   train:
-    name: "2. Pelatihan model (data dari DVC)"
-    needs: test
+    name: "3. Pelatihan model (data dari DVC)"
+    needs: [lint, test]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -151,7 +205,7 @@ jobs:
           cat docs/experiments_openaq.json >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
       - name: Simpan penyimpanan MLflow untuk job berikutnya
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mlflow-store
           path: |
@@ -159,40 +213,40 @@ jobs:
             mlruns
           retention-days: 7
 
-  # ---------------- Tahap 3: Evaluasi dan Validasi ----------------
+  # ---------------- Evaluasi dan Validasi ----------------
   evaluate:
-    name: "3. Evaluasi terhadap ambang batas"
+    name: "4. Evaluasi terhadap ambang batas"
     needs: train
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
       - name: Pasang dependensi
         run: pip install -r requirements.txt
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: mlflow-store
           path: .
       - name: Bandingkan metrik dengan ambang (configs/thresholds.yaml)
         run: python -m src.models.evaluate_model --run_name "$RUN_NAME"
 
-  # ---------------- Tahap 4: Auto-Registry ----------------
+  # ---------------- Auto-Registry ----------------
   register:
-    name: "4. Daftarkan ke Model Registry (Staging)"
-    needs: evaluate
+    name: "5. Daftarkan ke Model Registry (Staging)"
+    needs: [evaluate, docker]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
       - name: Pasang dependensi
         run: pip install -r requirements.txt
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: mlflow-store
           path: .
@@ -208,7 +262,7 @@ jobs:
           python -m src.models.registry_ops list | tee -a "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
       - name: Simpan Registry hasil pipeline
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mlflow-registry-staging
           path: |

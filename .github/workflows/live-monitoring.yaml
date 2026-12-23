@@ -51,9 +51,9 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
             echo "::warning::Secret OWM_API_KEY belum diisi; pemantauan dilewati."
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.key.outputs.ready == 'true'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.key.outputs.ready == 'true'
         with:
           python-version: ${{ env.PYTHON_VERSION }}
