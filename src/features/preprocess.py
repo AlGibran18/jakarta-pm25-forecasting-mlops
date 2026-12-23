@@ -43,7 +43,8 @@ def clean_observations(raw, dataset):
     return df, report
 
 
-def build_features(raw, pollutants=POLLUTANTS):
+def hourly_features(raw, pollutants=POLLUTANTS):
+    """Fitur dan target pada setiap jam; baris yang belum lengkap tetap ada."""
     pollutants = list(pollutants)
     required = {"timestamp", "source", *pollutants}
     if required - set(raw):
@@ -77,7 +78,14 @@ def build_features(raw, pollutants=POLLUTANTS):
             df[f"{col}_lag_{lag}"] = df[col].shift(lag)
     df[TARGET_COL] = target
     df["target_timestamp"] = df.index + pd.Timedelta(hours=HORIZON)
-    return df.dropna(subset=feature_columns(pollutants) + [TARGET_COL]).reset_index()
+    return df.reset_index()
+
+
+def build_features(raw, pollutants=POLLUTANTS):
+    """Hanya baris dengan fitur dan target lengkap, untuk pelatihan dan evaluasi."""
+    df = hourly_features(raw, pollutants)
+    complete = feature_columns(pollutants) + [TARGET_COL]
+    return df.dropna(subset=complete).reset_index(drop=True)
 
 
 def main():

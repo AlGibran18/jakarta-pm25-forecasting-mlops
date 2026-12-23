@@ -39,7 +39,7 @@ flowchart LR
     dvc --> train["Pelatihan<br/>XGBoost + MLflow"]
     train --> gate{"Gerbang<br/>kualitas"}
     gate --> registry["Model Registry"]
-    registry -->|model demo| api["FastAPI"]
+    registry -->|model data nyata| api["FastAPI"]
     registry -->|model demo| serving["3 replika<br/>MLflow Models"]
     serving --> prom["Prometheus"]
     prom --> grafana["Grafana"]
@@ -100,7 +100,21 @@ Jalankan API dan MLflow:
 make up
 ```
 
-Buka API di <http://localhost:18000/docs> dan MLflow di <http://localhost:5000>. Untuk tiga replika, Prometheus, dan Grafana, ikuti [panduan monitoring](docs/PANDUAN.md#observability-dan-dashboard).
+Buka API di <http://localhost:18000/docs> dan MLflow di <http://localhost:5000>. Saat pertama kali menyala, API melatih modelnya dari data terversi.
+
+Minta prediksi tiga jam ke depan dari 25 pembacaan PM2.5 terakhir di stasiun:
+
+```bash
+curl -X POST http://localhost:18000/forecast -H 'Content-Type: application/json' --data-binary @samples/forecast_request.json
+```
+
+Jawabannya, untuk 9 April 2025 pukul 17.00 UTC (dipersingkat):
+
+```json
+{"forecast_for": "2025-04-09T17:00:00Z", "pm2_5": 28.9, "interval_90": [11.1, 61.4], "data_source": "openaq_historical"}
+```
+
+Untuk tiga replika, Prometheus, dan Grafana, ikuti [panduan monitoring](docs/PANDUAN.md#observability-dan-dashboard).
 
 ## Keputusan desain
 
@@ -114,7 +128,8 @@ Buka API di <http://localhost:18000/docs> dan MLflow di <http://localhost:5000>.
 
 ## Batasan
 
-- **API masih melayani model demo dari data simulasi.** Model data nyata berstatus `candidate` karena masukannya berbeda.
+- **API tidak memprediksi udara hari ini secara otomatis.** Data stasiun berhenti April 2025, jadi pembacaan terbaru harus dikirim pengguna.
+- **Tiga replika serving, Grafana, dan `/predict` masih memakai model demo** dari data simulasi.
 - **Jalur hidup memakai estimasi, bukan pengukuran.** Rata-ratanya 20 µg/m³ di atas stasiun dan korelasinya hanya 0,31, jadi tidak menggambarkan udara di stasiun itu.
 - Hanya satu stasiun, dan datanya berhenti pada April 2025. Akurasi hari ini tidak diketahui.
 - Data stasiun bersifat *preliminary*.

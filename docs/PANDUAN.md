@@ -483,6 +483,14 @@ docker compose exec -T api-service python -c "import json; from src.models.train
 curl -X POST http://localhost:18000/predict -H 'Content-Type: application/json' --data-binary @request.json
 ```
 
+`POST /forecast` melayani **model data stasiun** `pm25-openaq`. Kirim pembacaan PM2.5 per jam; API menghitung fitur, lalu mengembalikan prediksi tiga jam ke depan beserta interval 90%. Contohnya ada di [samples/forecast_request.json](../samples/forecast_request.json) dan syarat masukannya di [model card](model_card.md#masukan-lewat-api).
+
+```bash
+curl -X POST http://localhost:18000/forecast -H 'Content-Type: application/json' --data-binary @samples/forecast_request.json
+```
+
+`/predict` di bawah ini hanya **demo dari data simulasi**.
+
 `POST /predict` menerima daftar `instances` dengan 38 fitur sesuai signature. Kolom kurang/berlebih, batch kosong, nilai non-finite, atau pecahan pada kolom integer ditolak HTTP 422. Respons berisi prediksi (`ug/m3`), horizon, dan versi model.
 
 ### Penyimpanan Persisten

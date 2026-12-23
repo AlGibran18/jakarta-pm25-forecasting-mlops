@@ -9,9 +9,14 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import mlflow
+import pandas as pd
 from mlflow import MlflowClient
 
+from src.data.datasets import get_dataset
+from src.features.preprocess import clean_observations
 from src.features.schema import PROTOCOL
+from src.models.station import StationForecaster
 from src.models.train import load_data, verify_data_version
 
 BASE = "http://localhost:18000"
@@ -33,6 +38,24 @@ def ready():
         except (OSError, urllib.error.URLError):
             time.sleep(1)
     raise RuntimeError("API belum siap setelah 180 detik")
+
+
+def check_forecast(health):
+    """Kirim 25 jam pembacaan stasiun; jawabannya harus sama dengan model di Registry."""
+    station = health["station_model"]
+    mlflow.set_tracking_uri("http://localhost:5000")
+    model = StationForecaster.load(station["name"])
+    assert (model.version, model.run_id) == (station["model_version"], station["run_id"])
+    dataset = get_dataset(station["data_source"])
+    observations = clean_observations(pd.read_csv(dataset.raw), dataset)[0].dropna()
+    readings = observations.sort_values("timestamp").tail(25)[["timestamp", "pm2_5"]]
+    rows = [{"timestamp": t.isoformat(), "pm2_5": v} for t, v in readings.itertuples(index=False)]
+    answer = request("/forecast", {"readings": rows})
+    expected = model.forecast(readings)
+    assert abs(answer["pm2_5"] - expected["pm2_5"]) < 1e-3
+    assert pd.Timestamp(answer["forecast_for"]) == expected["forecast_for"]
+    assert answer["data_source"] == "openaq_historical"
+    return answer
 
 
 def main():
@@ -62,6 +85,7 @@ def main():
     X, _ = load_data("data/processed/features.csv")
     prediction = request("/predict", {"instances": X.tail(1).to_dict(orient="records")})
     assert len(prediction["predictions"]) == 1 and prediction["horizon_hours"] == 3
+    forecast = check_forecast(before)
     try:
         request("/predict", {"instances": [{}]})
     except urllib.error.HTTPError as error:
@@ -73,16 +97,19 @@ def main():
     after = ready()
     assert before["run_id"] == after["run_id"]
     assert before["model_version"] == after["model_version"]
+    assert before["station_model"] == after["station_model"]
     logs = subprocess.check_output(
         ["docker", "compose", "logs", "--no-log-prefix", "api-service"], text=True
     )
     assert "Registry baru/lineage berubah:" not in logs
+    assert "Menyiapkan model stasiun" not in logs
     print(
         json.dumps(
             {
                 "before": before,
                 "after": after,
                 "prediction": prediction,
+                "forecast": forecast,
                 "lineage": "passed",
                 "persistence": "passed",
             },

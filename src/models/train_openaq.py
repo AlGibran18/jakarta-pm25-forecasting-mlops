@@ -38,6 +38,7 @@ from src.models.openaq import (
     predict_interval,
     predict_point,
 )
+from src.models.station import ALIAS, config_md5
 from src.models.train import verify_data_version
 
 REPORT_FILE = Path("docs/experiments_openaq.json")
@@ -81,11 +82,21 @@ def evaluate(train, test, prediction, low, high, seed):
     }
 
 
+def register(model_name, run_id, tags, alias):
+    version = mlflow.register_model(f"runs:/{run_id}/model", model_name).version
+    client = MlflowClient()
+    for key, value in tags.items():
+        client.set_model_version_tag(model_name, version, key, value)
+    client.set_registered_model_alias(model_name, alias, version)
+    print(f"[OK] {model_name} v{version} terdaftar sebagai {alias}")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--run_name", default="final")
     p.add_argument("--report", default=str(REPORT_FILE))
     p.add_argument("--register", action="store_true", help="daftarkan bila lolos gerbang")
+    p.add_argument("--promote", action="store_true", help="daftarkan lalu layani lewat API")
     args = p.parse_args()
     config = load_config()
     selected = load_config(MODEL_FILE)
@@ -169,12 +180,15 @@ def main():
     if violations:
         raise SystemExit("[GAGAL] " + "; ".join(violations))
     print(f"[OK] run_id={run.info.run_id}; lolos gerbang kualitas")
-    if args.register:
-        version = mlflow.register_model(f"runs:/{run.info.run_id}/model", config["model_name"])
-        MlflowClient().set_registered_model_alias(
-            config["model_name"], "candidate", version.version
-        )
-        print(f"[OK] {config['model_name']} v{version.version} terdaftar sebagai candidate")
+    if args.register or args.promote:
+        tags = {
+            "data_version_md5": data_md5,
+            "evaluation_protocol": config["protocol"],
+            "config_md5": config_md5(),
+            "interval_margin": margin,
+        }
+        alias = ALIAS if args.promote else "candidate"
+        register(config["model_name"], run.info.run_id, tags, alias)
 
 
 if __name__ == "__main__":
