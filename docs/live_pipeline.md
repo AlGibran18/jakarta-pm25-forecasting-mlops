@@ -21,6 +21,41 @@ Workflow [Pemantauan Data Hidup](../.github/workflows/live-monitoring.yaml) berj
 
 Semua angka diatur di `configs/monitoring.yaml` dan bagian `openmeteo_live` pada `configs/thresholds.yaml`.
 
+## Putaran pertama: 23 Desember 2026
+
+Jendela penilaian: 23 November – 23 Desember 2026, 717 baris. Data latih: 17.520 baris sebelum jendela itu.
+
+| Metode | MAE (µg/m³) | RMSE |
+| --- | ---: | ---: |
+| Model versi 1 | 9,31 | 12,45 |
+| Persistence | 14,16 | 19,31 |
+
+| Polutan | PSI | Status |
+| --- | ---: | --- |
+| CO | 0,458 | Drift besar |
+| NO2 | 0,379 | Drift besar |
+| PM2.5 | 0,281 | Drift besar |
+| PM10 | 0,274 | Drift besar |
+| SO2 | 0,156 | Drift sedang |
+
+Rata-rata PM2.5 pada jendela ini 50,3 µg/m³, dibanding 38,4 pada musim yang sama di tahun-tahun sebelumnya. Model versi 1 diaktifkan karena belum ada model sebelumnya dan lolos ambang kualitas.
+
+Targetnya estimasi Open-Meteo. MAE 9,31 kebetulan sama dengan MAE model stasiun, tetapi keduanya **tidak sebanding**.
+
+## Selisih terhadap stasiun
+
+Diukur pada 4.055 jam yang tersedia di kedua sumber, Agustus 2022 – April 2025.
+
+| Periode | Jam | Rata-rata stasiun | Rata-rata estimasi | MAE | Korelasi |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2022 | 741 | 26,6 | 52,0 | 28,0 | 0,27 |
+| 2023 | 1.860 | 44,8 | 58,2 | 26,0 | 0,16 |
+| 2024 | 586 | 31,9 | 54,3 | 26,0 | 0,50 |
+| 2025 | 868 | 17,3 | 45,6 | 29,4 | 0,38 |
+| **Semua** | **4.055** | **33,7** | **53,8** | **27,1** | **0,31** |
+
+Estimasi ini terlalu berbeda untuk mewakili stasiun Jakarta Central. Jalur hidup menunjukkan proses MLOps dengan data yang terus berubah, bukan kondisi udara di stasiun.
+
 ## Status dan rollback
 
 Status disimpan di branch `live-state`: model aktif, beberapa versi terakhir, setiap laporan, dan catatan promosi beserta alasannya. Branch `main` tidak diubah. Data mentah tidak disimpan. Model aktif dari sumber lain ditolak, sehingga simulasi dan data hidup tidak tercampur.
