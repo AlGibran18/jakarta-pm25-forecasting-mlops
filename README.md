@@ -32,7 +32,7 @@ Pengembangan proyek berjalan dari penyiapan infrastruktur dan pipeline data, dil
 
 ### Asumsi dan Batasan Proyek
 
-Sumber data aktual yang didukung adalah OpenWeatherMap Air Pollution API pada koordinat pusat Jakarta, **Lat -6.2088 dan Lon 106.8456**. Penggunaan satu titik merupakan batasan Proof-of-Concept (PoC); generalisasi hasil ke seluruh wilayah Jakarta memerlukan validasi lebih lanjut.
+Sumber data aktual yang didukung adalah riwayat PM2.5 stasiun US Diplomatic Post: Jakarta Central dari arsip OpenAQ dan OpenWeatherMap Air Pollution API pada koordinat pusat Jakarta, **Lat -6.2088 dan Lon 106.8456**. Keduanya disimpan sebagai [dataset terpisah](#dataset-dan-sumber-data). Penggunaan satu titik merupakan batasan Proof-of-Concept (PoC); generalisasi hasil ke seluruh wilayah Jakarta memerlukan validasi lebih lanjut.
 
 **Dataset demonstrasi yang disertakan berlabel `simulation`, bukan pengukuran aktual Jakarta.** Metrik demonstrasi memverifikasi proses dan reproduksibilitas, belum membuktikan akurasi operasional kualitas udara Jakarta. Data aktual dan simulasi dipisahkan melalui provenance sumber.
 
@@ -147,16 +147,45 @@ Tahapan pipeline:
 
 ## Akuisisi dan Prapemrosesan Data
 
+### Dataset dan Sumber Data
+
+[configs/datasets.yaml](configs/datasets.yaml) mendaftarkan tiga dataset. Setiap dataset hanya boleh memuat satu sumber, dan skrip menolak penulisan sumber ke dataset yang salah.
+
+| Dataset | Isi | Polutan | Peran |
+| --- | --- | --- | --- |
+| `simulation` | Data bangkitan, **bukan pengamatan** | Lima polutan | Demo, tes, dan CI |
+| `openaq_historical` | Pengukuran per jam stasiun US Diplomatic Post: Jakarta Central (lokasi OpenAQ 8637), Nov 2016 – Apr 2025 | PM2.5 | Pelatihan dan evaluasi model data nyata |
+| `owm_live` | Estimasi OpenWeatherMap untuk satu koordinat, bukan pengukuran stasiun | Lima polutan | Data terbaru dan pemantauan drift |
+
+**Atribusi:** data PM2.5 berasal dari U.S. Department of State dan U.S. EPA AirNow, diakses melalui [OpenAQ](https://openaq.org). Data bersifat *preliminary* dan tidak boleh menjadi dasar kebijakan atau peringatan kesehatan. Lisensi MIT repo ini tidak mencakup data tersebut. Lihat [sumber, ketentuan, dan kualitas data](docs/data_sources.md).
+
+Dataset sudah diversikan dengan DVC (`make data`). Untuk mengunduh ulang dari arsip publik, tanpa API key:
+
+```bash
+python -m src.data.ingest_openaq
+python -m src.features.preprocess --dataset openaq_historical
+```
+
+**Aturan pembersihan data stasiun**
+
+- Raw disimpan persis seperti di arsip. Pembersihan terjadi saat prapemrosesan dan jumlahnya dicetak.
+- Nilai negatif dianggap hilang, bukan nol. Sebagian besar adalah kode `-999`.
+- Nilai 985 ke atas dianggap kode galat. Pada arsip ini nilai tersebut selalu tepat 985, sedangkan nilai valid tertinggi 238 µg/m³.
+- Celah diisi dari masa lalu maksimal dua jam, hanya untuk fitur. Target tidak pernah diisi.
+- Baris yang sama persis dibuang; dua nilai berbeda pada jam yang sama menghentikan proses.
+
+Dari 65.965 baris raw, 44.801 jam bernilai valid dan membentuk 42.038 baris fitur. **Batasan:** data berasal dari satu stasiun, sangat berlubang pada 2023–2024, dan berhenti pada April 2025. Stasiun ini tidak menyediakan PM10, NO2, SO2, atau CO, sehingga fiturnya hanya PM2.5 dan waktu.
+
 ### Penarikan Data Berkelanjutan
 
 Data aktual menggunakan HTTPS dan API key lokal. Jika API gagal, skrip berhenti tanpa menimpa dataset dan tanpa menyamarkan simulasi sebagai data aktual. Setiap record mencatat sumber; observasi nontepat jam ditempatkan pada batas jam berikutnya agar tidak dimundurkan ke waktu sebelum observasi. `observed_at` asli tetap disimpan untuk API. Pengambilan ulang pada jam sama dideduplikasi; jam lain dipertahankan.
 
-Contoh pengumpulan aktual ke berkas terpisah:
+Contoh pengumpulan aktual ke `data/raw/owm_live.csv`:
 
 ```bash
-python -m src.data.ingest_data --output data/raw/air_quality_observed.csv
+python -m src.data.ingest_data
 # Ulangi setiap jam; preprocessing memerlukan riwayat dan label masa depan yang cukup.
-python -m src.features.preprocess --input data/raw/air_quality_observed.csv --output data/processed/features_observed.csv
+python -m src.features.preprocess --dataset owm_live
 ```
 
 Jangan mencampur aktual dan simulasi dalam satu CSV. Jika melatih dataset observasi terpisah, lacak kedua berkas dengan DVC dan gunakan `train --raw_path ... --data_path ... --experiment_name PM25-Jakarta-XGBoost-Observed`. Perbandingan kandidat dilakukan pada dataset/protokol yang sama.

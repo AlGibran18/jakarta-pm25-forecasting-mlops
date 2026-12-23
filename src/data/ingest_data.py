@@ -9,10 +9,11 @@ import pandas as pd
 import requests
 from dotenv import load_dotenv
 
+from src.data.datasets import get_dataset, validate_source
 from src.features.schema import POLLUTANTS
 
 LATITUDE, LONGITUDE = -6.2088, 106.8456
-RAW_FILE = Path("data/raw/air_quality_raw.csv")
+RAW_FILE = Path(get_dataset("simulation").raw)
 
 
 def fetch_air_quality_api(api_key):
@@ -41,7 +42,7 @@ def fetch_air_quality_api(api_key):
                 "timestamp": pd.to_datetime(record["dt"], unit="s", utc=True),
                 "observed_at": pd.to_datetime(record["dt"], unit="s", utc=True),
                 **{c: float(record["components"][c]) for c in POLLUTANTS},
-                "source": "openweathermap",
+                "source": "owm_live",
             }
         ]
     )
@@ -80,6 +81,7 @@ def generate_simulation(start, hours=168, seed=42):
 
 def append_records(new, path=RAW_FILE):
     path = Path(path)
+    validate_source(new["source"], path)
     new = new.copy()
     new["timestamp"] = pd.to_datetime(new["timestamp"], utc=True).dt.ceil("h")
     values = new[POLLUTANTS].to_numpy(dtype=float)
@@ -105,7 +107,7 @@ def append_records(new, path=RAW_FILE):
 def main():
     load_dotenv()
     p = argparse.ArgumentParser()
-    p.add_argument("--output", default=str(RAW_FILE))
+    p.add_argument("--output", default=None, help="kosong = berkas raw sesuai sumber")
     p.add_argument("--simulate", action="store_true")
     p.add_argument("--start", default="2026-09-01T00:00:00Z")
     p.add_argument("--hours", type=int, default=168)
@@ -115,7 +117,8 @@ def main():
         data = generate_simulation(args.start, args.hours, args.seed)
     else:
         data = fetch_air_quality_api(os.getenv("OWM_API_KEY", ""))
-    append_records(data, args.output)
+    dataset = get_dataset("simulation" if args.simulate else "owm_live")
+    append_records(data, args.output or dataset.raw)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,33 @@
+# Daftar dataset. Setiap dataset hanya boleh berisi satu sumber (kolom `source`).
+#   source     : nilai provenance yang wajib ada pada setiap baris raw
+#   pollutants : polutan yang benar-benar tersedia; menentukan kolom fitur
+#   max_valid  : nilai >= batas ini dianggap kode galat dan menjadi hilang (null = tanpa batas)
+#   negative   : "reject" menolak dataset, "missing" mengubah nilai negatif menjadi hilang
+#   versioned  : true bila pointer DVC sudah di-commit; tes kontrak data mewajibkan berkasnya ada
+
+simulation:          # Demo dan tes. BUKAN pengamatan kualitas udara.
+  source: simulation
+  raw: data/raw/air_quality_raw.csv
+  features: data/processed/features.csv
+  pollutants: [pm2_5, pm10, no2, so2, co]
+  max_valid: null
+  negative: reject
+  versioned: true
+
+openaq_historical:   # PM2.5 terukur, stasiun US Diplomatic Post: Jakarta Central.
+  source: openaq_historical
+  raw: data/raw/openaq_jakarta_central.csv
+  features: data/processed/features_openaq.csv
+  pollutants: [pm2_5]
+  max_valid: 985
+  negative: missing
+  versioned: true
+
+owm_live:            # Estimasi OpenWeatherMap untuk satu koordinat, bukan pengukuran stasiun.
+  source: owm_live
+  raw: data/raw/owm_live.csv
+  features: data/processed/features_owm.csv
+  pollutants: [pm2_5, pm10, no2, so2, co]
+  max_valid: null
+  negative: reject
+  versioned: false

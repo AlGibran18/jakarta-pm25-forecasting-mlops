@@ -3,8 +3,9 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_series_equal
 
-from src.features.preprocess import build_features
-from src.features.schema import FEATURE_COLUMNS, TARGET_COL
+from src.data.datasets import get_dataset
+from src.features.preprocess import build_features, clean_observations
+from src.features.schema import FEATURE_COLUMNS, TARGET_COL, feature_columns
 
 
 @pytest.fixture
@@ -50,6 +51,76 @@ def test_duplicate_timestamp_rejected(raw):
 
 
 def test_mixed_provenance_rejected(raw):
-    raw.loc[0, "source"] = "openweathermap"
+    raw.loc[0, "source"] = "owm_live"
     with pytest.raises(ValueError, match="sumber"):
         build_features(raw)
+
+
+@pytest.fixture
+def station():
+    """Data stasiun: hanya PM2.5, dengan kode galat seperti di arsip OpenAQ."""
+    n = 24
+    return pd.DataFrame(
+        {
+            "timestamp": pd.date_range("2020-01-01", periods=n, freq="h", tz="UTC"),
+            "pm2_5": np.arange(n, dtype=float) + 1,
+            "source": "openaq_historical",
+        }
+    )
+
+
+def test_error_codes_become_missing_not_values(station):
+    station.loc[[3, 4, 5], "pm2_5"] = [-999, 985, -1]
+    cleaned, report = clean_observations(station, get_dataset("openaq_historical"))
+    assert cleaned["pm2_5"].isna().sum() == 3 and cleaned["pm2_5"].max() == 24
+    assert report == {
+        "rows": 24,
+        "exact_duplicates": 0,
+        "negative": 2,
+        "above_max": 1,
+        "valid_hours": 21,
+    }
+
+
+def test_exact_duplicates_dropped_but_conflicts_rejected(station):
+    dataset = get_dataset("openaq_historical")
+    repeated = pd.concat([station, station.iloc[:2]])
+    cleaned, report = clean_observations(repeated, dataset)
+    assert len(cleaned) == 24 and report["exact_duplicates"] == 2
+    conflict = station.iloc[:1].assign(pm2_5=99.0)
+    with pytest.raises(ValueError, match="duplikat"):
+        clean_observations(pd.concat([station, conflict]), dataset)
+
+
+def test_simulation_still_rejects_negative_values(raw):
+    raw.loc[0, "pm10"] = -1
+    with pytest.raises(ValueError, match="negatif"):
+        clean_observations(raw, get_dataset("simulation"))
+
+
+@pytest.mark.parametrize("name", ["simulation", "openaq_historical"])
+def test_infinite_value_rejected(raw, station, name):
+    data = raw if name == "simulation" else station
+    data.loc[0, "pm2_5"] = np.inf
+    with pytest.raises(ValueError, match="infinite"):
+        clean_observations(data, get_dataset(name))
+
+
+def test_wrong_source_rejected_for_dataset(raw):
+    with pytest.raises(ValueError, match="Sumber"):
+        clean_observations(raw, get_dataset("openaq_historical"))
+
+
+def test_pm25_only_features_and_long_gap_not_filled(station):
+    station.loc[10:13, "pm2_5"] = -999
+    cleaned, _ = clean_observations(station, get_dataset("openaq_historical"))
+    df = build_features(cleaned, ["pm2_5"]).set_index("timestamp")
+    columns = feature_columns(["pm2_5"])
+    assert len(columns) == 10 and set(columns) <= set(df)
+    assert not {"pm10", "no2_lag_1"} & set(df)
+    start = pd.Timestamp("2020-01-01", tz="UTC")
+    # Jam 10-11 boleh diisi dari jam 9; jam 12-13 tetap hilang beserta window yang memuatnya.
+    assert df.loc[start + pd.Timedelta(hours=11), "pm2_5"] == 10
+    assert not any(start + pd.Timedelta(hours=h) in df.index for h in range(12, 20))
+    # Target pada jam 10-13 tidak pernah diisi.
+    assert not any(start + pd.Timedelta(hours=h - 3) in df.index for h in range(10, 14))
