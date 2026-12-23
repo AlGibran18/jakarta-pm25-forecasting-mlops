@@ -1,0 +1,50 @@
+{
+  "estimate": "openmeteo_live",
+  "overall": {
+    "hours": 4055,
+    "station_mean": 33.723,
+    "estimate_mean": 53.801,
+    "bias": 20.078,
+    "mae": 27.095,
+    "rmse": 35.537,
+    "correlation": 0.309
+  },
+  "by_year": {
+    "2022": {
+      "hours": 741,
+      "station_mean": 26.633,
+      "estimate_mean": 52.035,
+      "bias": 25.402,
+      "mae": 27.957,
+      "rmse": 34.301,
+      "correlation": 0.274
+    },
+    "2023": {
+      "hours": 1860,
+      "station_mean": 44.795,
+      "estimate_mean": 58.17,
+      "bias": 13.374,
+      "mae": 25.992,
+      "rmse": 35.465,
+      "correlation": 0.159
+    },
+    "2024": {
+      "hours": 586,
+      "station_mean": 31.937,
+      "estimate_mean": 54.278,
+      "bias": 22.341,
+      "mae": 26.021,
+      "rmse": 33.549,
+      "correlation": 0.498
+    },
+    "2025": {
+      "hours": 868,
+      "station_mean": 17.255,
+      "estimate_mean": 45.625,
+      "bias": 28.37,
+      "mae": 29.446,
+      "rmse": 37.95,
+      "correlation": 0.384
+    }
+  }
+}
