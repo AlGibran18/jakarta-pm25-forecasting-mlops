@@ -35,9 +35,9 @@ def verify_data_version(path):
     return actual
 
 
-def load_frame(path):
+def load_frame(path, columns=FEATURE_COLUMNS):
     df = pd.read_csv(path)
-    required = {"timestamp", "target_timestamp", "source", TARGET_COL, *FEATURE_COLUMNS}
+    required = {"timestamp", "target_timestamp", "source", TARGET_COL, *columns}
     if required - set(df):
         raise ValueError(f"Kolom fitur kurang: {sorted(required - set(df))}")
     df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True, errors="raise")
@@ -51,7 +51,7 @@ def load_frame(path):
         raise ValueError("Timestamp fitur minimal berjarak 1 jam")
     if df["source"].nunique() != 1 or df["source"].isna().any():
         raise ValueError("Provenance sumber tidak konsisten")
-    values = df[FEATURE_COLUMNS + [TARGET_COL]].to_numpy(dtype=float)
+    values = df[[*columns, TARGET_COL]].to_numpy(dtype=float)
     if not np.isfinite(values).all():
         raise ValueError(
             "Fitur/label tidak finite; perbaiki preprocessing, bukan imputasi seluruh dataset"
