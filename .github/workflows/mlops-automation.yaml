@@ -8,6 +8,7 @@ on:
       - "src/**"
       - "tests/**"
       - "configs/**"
+      - "Makefile"
       - "data/**/*.dvc"
       - "requirements*.txt"
       - "docker-compose.yaml"
@@ -23,6 +24,7 @@ on:
       - "src/**"
       - "tests/**"
       - "configs/**"
+      - "Makefile"
       - "data/**/*.dvc"
       - "requirements*.txt"
       - "docker-compose.yaml"
@@ -75,7 +77,7 @@ jobs:
       - name: Pasang dependensi
         run: pip install -r requirements-dev.txt
       - name: Pulihkan dataset DVC sebelum seluruh pengujian
-        run: dvc pull -r ci_remote data/raw/air_quality_raw.csv.dvc data/processed/features.csv.dvc
+        run: make data
       - name: Validasi manifest Compose
         run: |
           docker compose --profile monitoring config --quiet
@@ -134,7 +136,7 @@ jobs:
       - name: Pasang dependensi
         run: pip install -r requirements.txt pytest "dvc[s3]"
       - name: Tarik data terbaru dari DVC
-        run: dvc pull -r ci_remote data/raw/air_quality_raw.csv.dvc data/processed/features.csv.dvc
+        run: make data
       - name: Validasi kontrak data
         run: pytest tests/test_data_contract.py -v
       - name: Latih model dan catat ke MLflow

@@ -37,8 +37,8 @@ Prinsip kerja yang diminta pemilik:
 
 | Tahap | Isi | Status |
 | --- | --- | --- |
-| 1 | Kerapian repo: ruff, `pyproject.toml`, Makefile, lint di CI, perbaikan nama repo | Diterapkan di branch `chore/repo-hygiene` lewat pull request; periksa status merge di GitHub |
-| 2 | Data nyata (gabungan) | Belum |
+| 1 | Kerapian repo: ruff, `pyproject.toml`, Makefile, lint di CI, perbaikan nama repo | Selesai, di-merge lewat PR #17 |
+| 2 | Data nyata (gabungan) | Dataset OpenAQ PM2.5 terversi di branch `feat/real-data`; lihat `docs/data_sources.md`. Model nyata hanya memakai PM2.5 dan waktu. OpenWeatherMap disimpan terpisah dan belum diuji dengan kunci sungguhan |
 | 3 | Model yang jujur | Belum |
 | 4 | Drift dan retraining | Belum |
 | 5 | Kualitas rekayasa | Belum |
