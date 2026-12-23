@@ -98,11 +98,15 @@ def create_app(transport=None, upstream="http://127.0.0.1:8000", reference_path=
         info = Gauge(
             "model_serving_info",
             "Identitas snapshot yang dibungkus image.",
-            ["replica", "model_name", "model_version", "run_id"],
+            ["replica", "model_name", "model_version", "run_id", "data_source"],
             registry=registry,
         )
         info.labels(
-            replica, reference["model_name"], str(reference["model_version"]), reference["run_id"]
+            replica,
+            reference["model_name"],
+            str(reference["model_version"]),
+            reference["run_id"],
+            reference["data_source"],
         ).set(1)
 
     @asynccontextmanager

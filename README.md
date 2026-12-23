@@ -4,7 +4,7 @@
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 [![Lisensi MIT](https://img.shields.io/badge/lisensi-MIT-green)](LICENSE)
 
-> **English summary.** An end-to-end MLOps system that forecasts PM2.5 in Jakarta three hours ahead. Data is versioned with DVC, an XGBoost model is tracked and registered with MLflow, and GitHub Actions tests, trains, evaluates, and registers it. The stack runs on Docker Compose with FastAPI, three serving replicas, Prometheus, and Grafana. On held-out station data (January 2022 – April 2025), the model's error is **9.6% lower than a persistence baseline** (MAE 9.31 vs 10.29 µg/m³). It performs *worse* than persistence during high-pollution hours, so it must not be used for health alerts. The deployed API still serves a demo model trained on **simulated** data.
+> **English summary.** An end-to-end MLOps system that forecasts PM2.5 in Jakarta three hours ahead. Data is versioned with DVC, an XGBoost model is tracked and registered with MLflow, and GitHub Actions tests, trains, evaluates, and registers it. The stack runs on Docker Compose with FastAPI, three serving replicas, Prometheus, and Grafana. On held-out station data (January 2022 – April 2025), the model's error is **9.6% lower than a persistence baseline** (MAE 9.31 vs 10.29 µg/m³). It performs *worse* than persistence during high-pollution hours, so it must not be used for health alerts. The forecast API and all three serving replicas run this station model; only the legacy `/predict` endpoint still uses **simulated** data.
 
 ## Masalah dan solusi
 
@@ -39,8 +39,8 @@ flowchart LR
     dvc --> train["Pelatihan<br/>XGBoost + MLflow"]
     train --> gate{"Gerbang<br/>kualitas"}
     gate --> registry["Model Registry"]
-    registry -->|model data nyata| api["FastAPI"]
-    registry -->|model demo| serving["3 replika<br/>MLflow Models"]
+    registry --> api["FastAPI"]
+    registry --> serving["3 replika<br/>MLflow Models"]
     serving --> prom["Prometheus"]
     prom --> grafana["Grafana"]
     cams["Open-Meteo (CAMS)<br/>estimasi terbaru"] --> live["Drift, latih ulang,<br/>promosi, rollback"]
@@ -51,15 +51,15 @@ GitHub Actions menjalankan seluruh alur: lint, tes, uji Docker, pelatihan, evalu
 
 ## Tampilan sistem
 
-Gambar diambil dari layanan yang berjalan di [GitHub Actions](https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/actions/runs/51279918535) pada 23 Desember 2026, lalu dipotong ke bagian utamanya.
+Gambar diambil dari layanan yang berjalan di [GitHub Actions](https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/actions/runs/51306661974) pada 23 Desember 2026, lalu dipotong ke bagian utamanya.
 
-**Tiga replika serving di Grafana.** Trafik dan prediksinya berasal dari model demo dengan **data simulasi**.
+**Tiga replika serving di Grafana.** Model `pm25-openaq` dilatih dari data stasiun. Trafiknya memutar ulang data uji 2022–2025, jadi angkanya bukan kondisi udara saat ini.
 
-![Dashboard Grafana: tiga replika aktif, throughput, latensi, dan distribusi prediksi](docs/images/grafana-serving.png)
+![Dashboard Grafana: model pm25-openaq, tiga replika aktif, throughput, latensi, dan distribusi prediksi](docs/images/grafana-serving.png)
 
-**Drift dan pelatihan ulang.** Dashboard ini memakai **data simulasi**, seperti tertulis di panel pertama. MAE 1,63 dan perbaikan 66,3% **bukan** hasil kualitas udara nyata.
+**Drift dan pelatihan ulang.** Laporan asli putaran kedua, dihitung dari **estimasi Open-Meteo**, bukan pengukuran stasiun. Model penantang (9,28) hampir sama dengan model aktif (9,29), jadi tidak dipromosikan.
 
-![Dashboard Grafana: PSI dan KS per polutan dengan sumber data simulation](docs/images/grafana-drift.png)
+![Dashboard Grafana: PSI dan KS per polutan dengan sumber data openmeteo_live](docs/images/grafana-drift.png)
 
 <details>
 <summary><b>Run model data nyata di MLflow</b>, lengkap dengan versi data dan status gerbang kualitas</summary>
@@ -129,7 +129,8 @@ Untuk tiga replika, Prometheus, dan Grafana, ikuti [panduan monitoring](docs/PAN
 ## Batasan
 
 - **API tidak memprediksi udara hari ini secara otomatis.** Data stasiun berhenti April 2025, jadi pembacaan terbaru harus dikirim pengguna.
-- **Tiga replika serving, Grafana, dan `/predict` masih memakai model demo** dari data simulasi.
+- **Trafik di Grafana adalah putar ulang data uji 2022–2025**, bukan pengguna sungguhan.
+- Endpoint lama `/predict` masih memakai model demo dari **data simulasi**.
 - **Jalur hidup memakai estimasi, bukan pengukuran.** Rata-ratanya 20 µg/m³ di atas stasiun dan korelasinya hanya 0,31, jadi tidak menggambarkan udara di stasiun itu.
 - Hanya satu stasiun, dan datanya berhenti pada April 2025. Akurasi hari ini tidak diketahui.
 - Data stasiun bersifat *preliminary*.

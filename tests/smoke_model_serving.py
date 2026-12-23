@@ -40,7 +40,7 @@ def main():
     payload = json.loads(Path("build/serving/request.json").read_text())
     split = payload["dataframe_split"]
     model = mlflow.pyfunc.load_model("build/serving/model")
-    expected = model.predict(pd.DataFrame(split["data"], columns=split["columns"]))
+    expected = model.predict(pd.DataFrame(split["data"], columns=split["columns"], dtype=float))
     if args.url:
         endpoints = [("local", args.url)]
     else:

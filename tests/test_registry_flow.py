@@ -24,6 +24,7 @@ from src.models import (
 )
 from src.models.backtest import split_test
 from src.models.openaq import predict_interval, predict_point
+from src.models.station import StationForecaster
 
 EXPERIMENT = "PM25-Jakarta-XGBoost-Corrected"
 MODEL = "pm25-xgboost"
@@ -146,16 +147,6 @@ def test_list_and_export_describe_production(production, tmp_path, capsys):
     assert reference["data_source"] == "simulation"
 
 
-def test_serving_snapshot_matches_production(production, tmp_path):
-    prepare_serving.prepare(production.uri, tmp_path)
-    reference = json.loads((tmp_path / "model_reference.json").read_text())
-    active = production.client.get_model_version_by_alias(MODEL, "production")
-    assert reference["run_id"] == active.run_id
-    request = json.loads((tmp_path / "request.json").read_text())["dataframe_split"]
-    model = mlflow.pyfunc.load_model(str(tmp_path / "model"))
-    assert request["columns"] == model.metadata.get_input_schema().input_names()
-
-
 def test_inference_check_loads_production(production, capsys):
     call(inference_check, "--tracking_uri", production.uri)
     assert "[OK]" in capsys.readouterr().out
@@ -251,3 +242,24 @@ def test_api_retrains_station_model_when_config_changes(store, station, monkeypa
     monkeypatch.setattr(serving.subprocess, "run", lambda cmd, **k: commands.append(cmd))
     serving.initialize_station()
     assert "src.models.train_openaq" in commands[0] and "--promote" in commands[0]
+
+
+def test_serving_snapshot_matches_production(store, station, tmp_path):
+    """Image replika membungkus versi stasiun yang sama dengan yang dilayani `/forecast`."""
+    prepare_serving.prepare(store.uri, tmp_path)
+    reference = json.loads((tmp_path / "model_reference.json").read_text())
+    active = store.client.get_model_version_by_alias(station.name, "production")
+    assert reference["run_id"] == active.run_id
+    assert reference["data_source"] == "openaq_historical"
+
+    split = json.loads((tmp_path / "request.json").read_text())["dataframe_split"]
+    model = mlflow.pyfunc.load_model(str(tmp_path / "model"))
+    assert split["columns"] == model.metadata.get_input_schema().input_names()
+    assert None in split["data"][-1] and None not in split["data"][0]
+    frame = pd.DataFrame(split["data"], columns=split["columns"], dtype=float)
+    point = StationForecaster.load(station.name).point
+    assert model.predict(frame) == pytest.approx(point.predict(frame))
+
+    replay = pd.read_csv(tmp_path / "replay.csv", parse_dates=["timestamp"])
+    assert replay["timestamp"].min() >= pd.Timestamp("2022-01-01", tz="UTC")
+    assert len(replay) == station.report["test"]["overall"]["rows"]
