@@ -141,6 +141,13 @@ jobs:
         run: pytest tests/test_data_contract.py -v
       - name: Latih model dan catat ke MLflow
         run: python -m src.models.train --run_name "$RUN_NAME"
+      - name: Latih dan nilai model data nyata (gerbang terhadap persistence)
+        run: |
+          python -m src.models.train_openaq --run_name "$RUN_NAME" --register
+          echo '### Model data nyata (OpenAQ, preliminary)' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat docs/experiments_openaq.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
       - name: Simpan penyimpanan MLflow untuk job berikutnya
         uses: actions/upload-artifact@v4
         with:
