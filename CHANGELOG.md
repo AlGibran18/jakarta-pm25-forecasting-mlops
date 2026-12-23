@@ -2,7 +2,9 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan nomor versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
-## [Belum dirilis]
+## [0.6.0] - 2026-12-23
+
+Pemantauan drift dan pelatihan ulang kini berjalan dengan data asli.
 
 ### Ditambahkan
 
@@ -17,6 +19,11 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan no
 ### Diperbaiki
 
 - Penarikan riwayat OpenWeatherMap mencoba ulang saat koneksi lambat atau server sibuk, dan menyebutkan jenis galatnya.
+
+### Batasan yang diketahui
+
+- Target jalur hidup adalah **estimasi**, bukan pengukuran. Rata-ratanya 20 µg/m³ di atas stasiun Jakarta Central dengan korelasi 0,31.
+- API masih melayani model demo yang dilatih dari **data simulasi**.
 
 ## [0.5.0] - 2026-12-23
 
@@ -46,4 +53,5 @@ Rilis bertag pertama. Merangkum pengembangan sejak versi tugas kuliah.
 - API masih melayani model demo yang dilatih dari **data simulasi**.
 - Jalur hidup belum pernah dijalankan dengan data OpenWeatherMap sungguhan.
 
+[0.6.0]: https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/releases/tag/v0.6.0
 [0.5.0]: https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/releases/tag/v0.5.0
