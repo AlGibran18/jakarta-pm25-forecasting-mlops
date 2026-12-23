@@ -42,7 +42,7 @@ from src.models.train import verify_data_version
 
 REPORT_FILE = Path("docs/experiments_openaq.json")
 PIP_REQUIREMENTS = [
-    "mlflow-skinny==3.17.1",
+    "mlflow-skinny==3.18.2",
     "xgboost-cpu==3.4.1",
     "numpy==2.5.5",
     "pandas==3.0.6",

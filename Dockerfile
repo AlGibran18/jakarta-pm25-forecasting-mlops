@@ -6,7 +6,7 @@ FROM base AS mlflow-server
 COPY requirements-mlflow.txt ./
 # Pasang komponen server; dependensi training hanya diperlukan pada image API.
 RUN pip install --no-compile --no-cache-dir -r requirements-mlflow.txt \
-    && pip install --no-compile --no-cache-dir --no-deps mlflow==3.17.1
+    && pip install --no-compile --no-cache-dir --no-deps mlflow==3.18.2
 EXPOSE 5000
 
 FROM base AS api-service

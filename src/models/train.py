@@ -196,7 +196,7 @@ def main():
             signature=infer_signature(X.iloc[train], model.predict(X.iloc[train])),
             input_example=X.iloc[train].head(3),
             pip_requirements=[
-                "mlflow-skinny==3.17.1",
+                "mlflow-skinny==3.18.2",
                 "xgboost-cpu==3.4.1",
                 "numpy==2.5.5",
                 "pandas==3.0.6",

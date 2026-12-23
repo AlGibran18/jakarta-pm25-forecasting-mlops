@@ -14,11 +14,16 @@ Rilis bertag pertama. Merangkum pengembangan sejak versi tugas kuliah.
 - Dashboard Grafana untuk drift dan pelatihan ulang.
 - Cakupan tes dengan batas minimum 80% di CI, pengecekan tipe pada modul inti, pemindaian kerentanan image, dan pre-commit.
 - Makefile, ruff, `CONTRIBUTING.md`, dan `SECURITY.md`.
+- README ringkas dengan ringkasan bahasa Inggris dan tangkapan layar dari sistem yang berjalan.
 
 ### Diubah
 
 - CI menjalankan uji Docker dan pelatihan secara paralel. Pendaftaran ke Registry tetap menunggu keduanya lulus.
 - GitHub Actions diperbarui ke versi yang memakai Node.js 24.
+
+### Keamanan
+
+- MLflow diperbarui dari 3.17.1 ke 3.18.2 untuk menutup CVE-2026-53995 dan CVE-2026-150441.
 
 ### Batasan yang diketahui
 
