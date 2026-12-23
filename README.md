@@ -71,11 +71,14 @@ pytest -q
 | `make lint` | Memeriksa kode dengan [ruff](https://docs.astral.sh/ruff/) tanpa mengubah file |
 | `make format` | Merapikan kode dan mengurutkan import secara otomatis |
 | `make test` | Menjalankan pytest |
-| `make check` | Lint lalu tes, sama seperti pemeriksaan awal di CI |
+| `make type` | Memeriksa tipe pada modul inti dengan mypy |
+| `make coverage` | Menjalankan pytest dengan batas cakupan 80% |
+| `make check` | Lint, tipe, dan tes dengan cakupan, sama seperti pemeriksaan awal di CI |
+| `make hooks` | Mengaktifkan pre-commit |
 | `make train` | Melatih model dan mencatat ke MLflow (`RUN_NAME=...` opsional) |
 | `make up` / `make down` | Menjalankan / menghentikan layanan Docker Compose |
 
-Konfigurasi ruff dan pytest berada di [pyproject.toml](pyproject.toml); versi ruff dipatok di `requirements-lint.txt` agar hasil lint lokal dan CI sama.
+Konfigurasi ruff, mypy, pytest, dan cakupan berada di [pyproject.toml](pyproject.toml); versi ruff dan mypy dipatok di `requirements-lint.txt` agar hasil lokal dan CI sama. Aturan kontribusi ada di [CONTRIBUTING.md](CONTRIBUTING.md), dan riwayat versi di [CHANGELOG.md](CHANGELOG.md).
 
 Tes tidak melewati kontrak dataset secara diam-diam: data DVC harus dipulihkan sebelum pytest. API key tidak diperlukan untuk dataset demo. Untuk data aktual, tambahkan `OWM_API_KEY` pada environment atau `.env` lokal yang diabaikan Git.
 
@@ -94,7 +97,7 @@ Struktur proyek memisahkan data mentah, data olahan, source code, eksperimen, mo
 ├── .devcontainer/              # Lingkungan Codespaces Python 3.12
 ├── .dvc/                       # Konfigurasi versioning dan remote DVC
 ├── .github/
-│   └── workflows/              # Lint → test → train → evaluate → registry Staging
+│   └── workflows/              # Pipeline CI dan pemantauan data hidup
 ├── configs/                    # Ambang evaluasi model
 ├── data/
 │   ├── raw/                    # Data mentah beserta pointer DVC
@@ -111,23 +114,28 @@ Struktur proyek memisahkan data mentah, data olahan, source code, eksperimen, mo
 │   ├── data/                   # Ingestion aktual atau simulasi eksplisit
 │   ├── features/               # Kontrak fitur dan preprocessing temporal
 │   ├── models/                 # Training, registry, inferensi, dan snapshot serving
+│   ├── monitoring/             # Drift, promosi model, dan metrik jalur hidup
 │   └── observability/          # Instrumentasi serving dan simulasi trafik
 ├── tests/                      # Pengujian data, temporal, lineage, gate, dan API
 ├── .env.example                # Contoh variabel lingkungan
 ├── .gitignore                  # Berkas lokal yang diabaikan Git
+├── .pre-commit-config.yaml     # Pemeriksaan sebelum commit
+├── CHANGELOG.md                # Riwayat versi
+├── CONTRIBUTING.md             # Aturan kontribusi
 ├── Dockerfile                  # Target image server MLflow dan API
 ├── Makefile                    # Perintah pengembangan (lint, test, train, dll.)
 ├── docker-compose.yaml         # Serving, monitoring, network, dan volume
 ├── prometheus.yml              # Scraping setiap replika melalui DNS Docker
-├── pyproject.toml              # Konfigurasi ruff dan pytest
+├── pyproject.toml              # Konfigurasi ruff, mypy, pytest, dan cakupan
 ├── requirements.txt            # Dependensi inti pelatihan model
 ├── requirements-dev.txt        # Dependensi pengembangan dan pengujian
-├── requirements-lint.txt       # Versi ruff yang dipatok
+├── requirements-lint.txt       # Versi ruff dan mypy yang dipatok
 ├── requirements-tune.txt       # Optuna untuk tuning model data nyata
 ├── requirements-mlflow.txt     # Dependensi server MLflow
 ├── requirements-serving.txt    # Dependensi layanan inferensi
 ├── run_experiments.sh          # Menjalankan variasi eksperimen model
 ├── LICENSE                     # Lisensi MIT
+├── SECURITY.md                 # Pelaporan kerentanan dan batasan keamanan
 └── README.md                   # Dokumentasi utama proyek
 ```
 
@@ -412,12 +420,23 @@ Workflow [mlops-automation.yaml](.github/workflows/mlops-automation.yaml) dipicu
 
 ### Tahapan Otomatisasi
 
-Sebelum empat tahap berikut, job **lint** menjalankan `ruff check` dan `ruff format --check`. Pengujian baru dimulai setelah gaya dan kualitas kode lolos.
+```mermaid
+flowchart LR
+    lint["Lint, format, tipe"] --> docker["Docker, serving,<br/>monitoring, Trivy"]
+    lint --> train["Pelatihan"]
+    test["Tes dan cakupan"] --> docker
+    test --> train
+    train --> evaluate["Evaluasi ambang"]
+    evaluate --> register["Registry Staging"]
+    docker --> register
+```
 
-1. **Pengujian:** pulihkan raw/fitur DVC, validasi manifest Compose, dan jalankan pytest. Pengujian integrasi membangun layanan, memeriksa inferensi, kesesuaian lineage, dan persistensi registry setelah restart.
-2. **Pelatihan:** gunakan dataset DVC yang sama untuk melatih model dan mencatat hasil ke MLflow.
-3. **Evaluasi:** bandingkan test MAE dengan `mae_max: 15.0` pada [konfigurasi ambang](configs/thresholds.yaml). RMSE/R² tetap dicatat; ambang keduanya belum diaktifkan.
-4. **Registrasi:** hanya model yang lolos evaluasi didaftarkan dan dipindahkan ke **Staging**. Database/artefak antarjob disimpan sebagai GitHub Actions artifacts.
+1. **Lint, format, dan tipe:** `ruff` untuk seluruh kode dan `mypy` untuk modul inti.
+2. **Tes dan cakupan:** pulihkan dataset DVC, lalu jalankan pytest. Cakupan di bawah **80%** menggagalkan CI.
+3. **Docker dan observability:** bangun layanan, periksa inferensi, lineage, persistensi, tiga replika serving, Prometheus, dan Grafana. Trivy melaporkan kerentanan image tanpa menggagalkan CI.
+4. **Pelatihan:** latih model demo dan model data nyata dari dataset DVC, lalu catat ke MLflow. Berjalan bersamaan dengan langkah 3.
+5. **Evaluasi:** bandingkan metrik dengan [konfigurasi ambang](configs/thresholds.yaml). Model data nyata juga harus mengalahkan persistence.
+6. **Registrasi:** hanya setelah evaluasi dan uji Docker lulus, model dipindahkan ke **Staging**. Database/artefak antarjob disimpan sebagai GitHub Actions artifacts.
 
 ### Validasi dan Penyimpanan Hasil
 

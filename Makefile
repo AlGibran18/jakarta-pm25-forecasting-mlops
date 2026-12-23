@@ -5,7 +5,7 @@ RUN_NAME ?= local-$(shell date +%Y%m%d-%H%M%S)
 DVC_FILES = data/raw/air_quality_raw.csv.dvc data/processed/features.csv.dvc \
 	data/raw/openaq_jakarta_central.csv.dvc data/processed/features_openaq.csv.dvc
 
-.PHONY: help install lint format test check data train tune-real train-real up down live-demo
+.PHONY: help install lint type format test coverage check hooks data train tune-real train-real up down live-demo
 
 help:  ## Tampilkan daftar target
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -17,6 +17,9 @@ lint:  ## Periksa gaya dan kesalahan kode (ruff), tanpa mengubah file
 	$(PYTHON) -m ruff check .
 	$(PYTHON) -m ruff format --check .
 
+type:  ## Periksa tipe pada modul inti (mypy)
+	$(PYTHON) -m mypy
+
 format:  ## Rapikan kode dan urutkan import secara otomatis
 	$(PYTHON) -m ruff check --fix .
 	$(PYTHON) -m ruff format .
@@ -24,7 +27,13 @@ format:  ## Rapikan kode dan urutkan import secara otomatis
 test:  ## Jalankan pytest (memerlukan data DVC, lihat `make data`)
 	$(PYTHON) -m pytest
 
-check: lint test  ## Lint lalu tes, sama seperti yang dijalankan CI
+coverage:  ## Jalankan pytest dengan batas cakupan yang sama dengan CI
+	$(PYTHON) -m pytest --cov --cov-fail-under=80
+
+check: lint type coverage  ## Lint, tipe, dan tes, sama seperti yang dijalankan CI
+
+hooks:  ## Aktifkan pemeriksaan otomatis sebelum setiap commit
+	$(PYTHON) -m pre_commit install
 
 data:  ## Tarik dataset dari remote DVC untuk CI (dvc_ci_store)
 	dvc pull -r ci_remote $(DVC_FILES)

@@ -1,6 +1,6 @@
 [project]
 name = "jakarta-pm25-forecasting-mlops"
-version = "0.1.0"
+version = "0.5.0"
 description = "Sistem MLOps end-to-end untuk prediksi PM2.5 Jakarta +3 jam ke depan."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -20,3 +20,27 @@ known-first-party = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+
+[tool.coverage.report]
+# Modul yang tidak pernah diimpor tes tetap dihitung, meskipun foldernya tanpa __init__.py.
+include_namespace_packages = true
+skip_covered = true
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src/data", "src/features", "src/monitoring", "src/models/backtest.py", "src/models/evaluate_model.py"]
+explicit_package_bases = true
+namespace_packages = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+# Pustaka ini tidak dipasang pada job lint; diabaikan agar hasil lokal dan CI sama.
+[[tool.mypy.overrides]]
+module = ["numpy.*", "pandas.*", "xgboost.*", "mlflow.*", "sklearn.*", "dotenv.*"]
+ignore_missing_imports = true
+follow_imports = "skip"

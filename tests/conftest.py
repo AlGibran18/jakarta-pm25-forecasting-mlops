@@ -1,4 +1,7 @@
+import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# Tes tidak perlu mengirim data pemakaian ke luar.
+os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")

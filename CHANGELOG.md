@@ -1,0 +1,28 @@
+# Catatan Perubahan
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan nomor versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
+
+## [0.5.0] - 2026-12-23
+
+Rilis bertag pertama. Merangkum pengembangan sejak versi tugas kuliah.
+
+### Ditambahkan
+
+- **Data nyata:** riwayat PM2.5 stasiun Jakarta Central dari OpenAQ, terversi dengan DVC, dengan [atribusi dan batas penggunaan](docs/data_sources.md).
+- **Model data nyata** `pm25-openaq` dengan baseline, validasi expanding-window, data uji terpisah, dan interval prediksi. Hasilnya ada di [model card](docs/model_card.md).
+- **Jalur hidup** OpenWeatherMap: deteksi drift, pelatihan ulang, promosi, dan rollback. Lihat [penjelasannya](docs/live_pipeline.md).
+- Dashboard Grafana untuk drift dan pelatihan ulang.
+- Cakupan tes dengan batas minimum 80% di CI, pengecekan tipe pada modul inti, pemindaian kerentanan image, dan pre-commit.
+- Makefile, ruff, `CONTRIBUTING.md`, dan `SECURITY.md`.
+
+### Diubah
+
+- CI menjalankan uji Docker dan pelatihan secara paralel. Pendaftaran ke Registry tetap menunggu keduanya lulus.
+- GitHub Actions diperbarui ke versi yang memakai Node.js 24.
+
+### Batasan yang diketahui
+
+- API masih melayani model demo yang dilatih dari **data simulasi**.
+- Jalur hidup belum pernah dijalankan dengan data OpenWeatherMap sungguhan.
+
+[0.5.0]: https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/releases/tag/v0.5.0
