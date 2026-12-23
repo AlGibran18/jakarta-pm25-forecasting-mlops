@@ -1,11 +1,12 @@
 """Uji /invocations lokal atau seluruh replika terhadap snapshot model yang sama."""
+
 import argparse
 import json
-from pathlib import Path
 import subprocess
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import mlflow.pyfunc
 import numpy as np
@@ -24,8 +25,9 @@ def invoke(base, payload):
         time.sleep(2)
     else:
         raise RuntimeError(f"Serving belum siap: {base}")
-    request = urllib.request.Request(base + "/invocations", json.dumps(payload).encode(),
-                                     {"Content-Type": "application/json"})
+    request = urllib.request.Request(
+        base + "/invocations", json.dumps(payload).encode(), {"Content-Type": "application/json"}
+    )
     with opener.open(request, timeout=30) as response:
         return json.load(response)
 
@@ -42,7 +44,9 @@ def main():
     if args.url:
         endpoints = [("local", args.url)]
     else:
-        ids = subprocess.check_output(["docker", "compose", "--profile", "serving", "ps", "-q", "model-serving"], text=True).split()
+        ids = subprocess.check_output(
+            ["docker", "compose", "--profile", "serving", "ps", "-q", "model-serving"], text=True
+        ).split()
         if len(ids) != args.expected:
             raise AssertionError(f"Diharapkan {args.expected} replika, ditemukan {len(ids)}")
         containers = json.loads(subprocess.check_output(["docker", "inspect", *ids], text=True))

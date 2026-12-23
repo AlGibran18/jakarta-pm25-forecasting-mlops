@@ -18,9 +18,9 @@ def test_r2_min_diperiksa_jika_diaktifkan():
 
 
 def test_metrik_hilang_atau_nan_dianggap_gagal():
-    assert check_thresholds({"mae": 5.0}, THR)                        # rmse hilang
+    assert check_thresholds({"mae": 5.0}, THR)  # rmse hilang
     assert check_thresholds({"rmse": float("nan"), "mae": 5.0}, THR)  # NaN
 
 
 def test_infinity_rejected_for_active_metric():
-    assert check_thresholds({'rmse': float('-inf'), 'mae':5.0}, THR)
+    assert check_thresholds({"rmse": float("-inf"), "mae": 5.0}, THR)

@@ -1,6 +1,6 @@
 # Sistem MLOps untuk Prediksi Jangka Pendek Kualitas Udara (PM2.5) di Jakarta
 
-[![MLOps Automation](https://github.com/AlGibran18/MLOps-Prediksi-PM25-Jakarta/actions/workflows/mlops-automation.yaml/badge.svg)](https://github.com/AlGibran18/MLOps-Prediksi-PM25-Jakarta/actions/workflows/mlops-automation.yaml)
+[![MLOps Automation](https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/actions/workflows/mlops-automation.yaml/badge.svg)](https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/actions/workflows/mlops-automation.yaml)
 
 **Daftar isi**
 
@@ -43,7 +43,7 @@ Pemantauan feature/target drift dan pelatihan ulang yang dipicu drift merupakan 
 
 ### Lingkungan Kerja dengan GitHub Codespaces
 
-1. Buka [repositori proyek](https://github.com/AlGibran18/MLOps-Prediksi-PM25-Jakarta).
+1. Buka [repositori proyek](https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops).
 2. Klik tombol **Code**, lalu pilih tab **Codespaces**.
 3. Pilih **Create codespace on main**, atau buka Codespace yang sudah ada.
 4. Tunggu build devcontainer selesai. Konfigurasi memakai **Python 3.12** dan memasang `requirements-dev.txt` secara otomatis.
@@ -59,11 +59,28 @@ dvc pull -r ci_remote
 pytest -q
 ```
 
+### Perintah Pengembangan
+
+[Makefile](Makefile) merangkum perintah yang sering dipakai. Jalankan `make help` untuk daftar lengkapnya.
+
+| Perintah | Fungsi |
+| --- | --- |
+| `make install` | Memasang seluruh dependensi pengembangan |
+| `make data` | Menarik dataset dari remote DVC `ci_remote` |
+| `make lint` | Memeriksa kode dengan [ruff](https://docs.astral.sh/ruff/) tanpa mengubah file |
+| `make format` | Merapikan kode dan mengurutkan import secara otomatis |
+| `make test` | Menjalankan pytest |
+| `make check` | Lint lalu tes, sama seperti pemeriksaan awal di CI |
+| `make train` | Melatih model dan mencatat ke MLflow (`RUN_NAME=...` opsional) |
+| `make up` / `make down` | Menjalankan / menghentikan layanan Docker Compose |
+
+Konfigurasi ruff dan pytest berada di [pyproject.toml](pyproject.toml); versi ruff dipatok di `requirements-lint.txt` agar hasil lint lokal dan CI sama.
+
 Tes tidak melewati kontrak dataset secara diam-diam: data DVC harus dipulihkan sebelum pytest. API key tidak diperlukan untuk dataset demo. Untuk data aktual, tambahkan `OWM_API_KEY` pada environment atau `.env` lokal yang diabaikan Git.
 
 ### Strategi Branching dan Validasi
 
-Proyek menggunakan **GitHub Flow**: buat branch fitur/perbaikan, lakukan validasi, buka pull request ke `main`, lalu merge setelah pemeriksaan berhasil. Riwayat awal tersedia pada [PR #1](https://github.com/AlGibran18/MLOps-Prediksi-PM25-Jakarta/pull/1) dari branch `feat/initial-eda`; perbaikan reproduksibilitas dan evaluasi tercatat pada [PR #12](https://github.com/AlGibran18/MLOps-Prediksi-PM25-Jakarta/pull/12).
+Proyek menggunakan **GitHub Flow**: buat branch fitur/perbaikan, lakukan validasi, buka pull request ke `main`, lalu merge setelah pemeriksaan berhasil. Riwayat awal tersedia pada [PR #1](https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/pull/1) dari branch `feat/initial-eda`; perbaikan reproduksibilitas dan evaluasi tercatat pada [PR #12](https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/pull/12).
 
 [Lisensi MIT](LICENSE) dan `.gitignore` melengkapi fondasi repositori. Environment lokal, API key, dan database runtime tidak dimasukkan ke Git.
 
@@ -76,7 +93,7 @@ Struktur proyek memisahkan data mentah, data olahan, source code, eksperimen, mo
 ├── .devcontainer/              # Lingkungan Codespaces Python 3.12
 ├── .dvc/                       # Konfigurasi versioning dan remote DVC
 ├── .github/
-│   └── workflows/              # Test → train → evaluate → registry Staging
+│   └── workflows/              # Lint → test → train → evaluate → registry Staging
 ├── configs/                    # Ambang evaluasi model
 ├── data/
 │   ├── raw/                    # Data mentah beserta pointer DVC
@@ -98,10 +115,13 @@ Struktur proyek memisahkan data mentah, data olahan, source code, eksperimen, mo
 ├── .env.example                # Contoh variabel lingkungan
 ├── .gitignore                  # Berkas lokal yang diabaikan Git
 ├── Dockerfile                  # Target image server MLflow dan API
+├── Makefile                    # Perintah pengembangan (lint, test, train, dll.)
 ├── docker-compose.yaml         # Serving, monitoring, network, dan volume
 ├── prometheus.yml              # Scraping setiap replika melalui DNS Docker
+├── pyproject.toml              # Konfigurasi ruff dan pytest
 ├── requirements.txt            # Dependensi inti pelatihan model
 ├── requirements-dev.txt        # Dependensi pengembangan dan pengujian
+├── requirements-lint.txt       # Versi ruff yang dipatok
 ├── requirements-mlflow.txt     # Dependensi server MLflow
 ├── requirements-serving.txt    # Dependensi layanan inferensi
 ├── run_experiments.sh          # Menjalankan variasi eksperimen model
@@ -342,6 +362,8 @@ Workflow [mlops-automation.yaml](.github/workflows/mlops-automation.yaml) dipicu
 
 ### Tahapan Otomatisasi
 
+Sebelum empat tahap berikut, job **lint** menjalankan `ruff check` dan `ruff format --check`. Pengujian baru dimulai setelah gaya dan kualitas kode lolos.
+
 1. **Pengujian:** pulihkan raw/fitur DVC, validasi manifest Compose, dan jalankan pytest. Pengujian integrasi membangun layanan, memeriksa inferensi, kesesuaian lineage, dan persistensi registry setelah restart.
 2. **Pelatihan:** gunakan dataset DVC yang sama untuk melatih model dan mencatat hasil ke MLflow.
 3. **Evaluasi:** bandingkan test MAE dengan `mae_max: 15.0` pada [konfigurasi ambang](configs/thresholds.yaml). RMSE/R² tetap dicatat; ambang keduanya belum diaktifkan.
@@ -349,7 +371,7 @@ Workflow [mlops-automation.yaml](.github/workflows/mlops-automation.yaml) dipicu
 
 ### Validasi dan Penyimpanan Hasil
 
-Validasi perbaikan pipeline telah mencakup **40 tes** dan eksekusi integrasi Docker Compose. [Run validasi yang berhasil](https://github.com/AlGibran18/MLOps-Prediksi-PM25-Jakarta/actions/runs/44049930510) · [Riwayat Actions](https://github.com/AlGibran18/MLOps-Prediksi-PM25-Jakarta/actions).
+Validasi perbaikan pipeline telah mencakup **40 tes** dan eksekusi integrasi Docker Compose. [Run validasi yang berhasil](https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/actions/runs/44049930510) · [Riwayat Actions](https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/actions).
 
 Registry CI memakai database sementara dan mengunggah hasil sebagai artifact dengan masa retensi. Registry Production Docker Compose menggunakan penyimpanan persisten tersendiri. Riwayat lintas run CI belum disatukan dalam server registry bersama.
 

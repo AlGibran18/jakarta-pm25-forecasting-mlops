@@ -8,10 +8,16 @@ from src.models.prepare_serving import validate_production
 
 def candidate():
     return NS(current_stage="Production"), NS(
-        info=NS(status="FINISHED"), data=NS(
-            tags={"data_version_md5": "features", "raw_data_version_md5": "raw",
-                  "evaluation_protocol": PROTOCOL},
-            metrics={"mae": 2.0, "val_rmse": 3.0}))
+        info=NS(status="FINISHED"),
+        data=NS(
+            tags={
+                "data_version_md5": "features",
+                "raw_data_version_md5": "raw",
+                "evaluation_protocol": PROTOCOL,
+            },
+            metrics={"mae": 2.0, "val_rmse": 3.0},
+        ),
+    )
 
 
 def test_reject_staging_even_when_selected_by_production_alias():

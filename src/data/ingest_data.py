@@ -1,12 +1,13 @@
 """Ingestion data aktual; simulasi hanya lewat --simulate dan diberi provenance."""
-import argparse
-from pathlib import Path
-import os
 
-from dotenv import load_dotenv
+import argparse
+import os
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import requests
+from dotenv import load_dotenv
 
 from src.features.schema import POLLUTANTS
 
@@ -18,21 +19,32 @@ def fetch_air_quality_api(api_key):
     if not api_key or api_key == "dummy_key":
         raise ValueError("OWM_API_KEY belum diisi. Gunakan --simulate hanya untuk demonstrasi.")
     try:
-        response = requests.get("https://api.openweathermap.org/data/2.5/air_pollution",
-                                params={"lat": LATITUDE, "lon": LONGITUDE, "appid": api_key}, timeout=20)
+        response = requests.get(
+            "https://api.openweathermap.org/data/2.5/air_pollution",
+            params={"lat": LATITUDE, "lon": LONGITUDE, "appid": api_key},
+            timeout=20,
+        )
     except requests.RequestException:
         raise RuntimeError("Koneksi OpenWeatherMap gagal; data lama dipertahankan.") from None
     # Jangan cetak URL respons: URL memuat API key.
     if response.status_code != 200:
-        raise RuntimeError(f"OpenWeatherMap gagal: HTTP {response.status_code}; data lama dipertahankan.")
+        raise RuntimeError(
+            f"OpenWeatherMap gagal: HTTP {response.status_code}; data lama dipertahankan."
+        )
     records = response.json().get("list", [])
     if not records or any(c not in records[0].get("components", {}) for c in POLLUTANTS):
         raise ValueError("Respons API tidak memuat seluruh polutan wajib.")
     record = records[0]
-    return pd.DataFrame([{"timestamp": pd.to_datetime(record["dt"], unit="s", utc=True),
-                          "observed_at": pd.to_datetime(record["dt"], unit="s", utc=True),
-                          **{c: float(record["components"][c]) for c in POLLUTANTS},
-                          "source": "openweathermap"}])
+    return pd.DataFrame(
+        [
+            {
+                "timestamp": pd.to_datetime(record["dt"], unit="s", utc=True),
+                "observed_at": pd.to_datetime(record["dt"], unit="s", utc=True),
+                **{c: float(record["components"][c]) for c in POLLUTANTS},
+                "source": "openweathermap",
+            }
+        ]
+    )
 
 
 def generate_simulation(start, hours=168, seed=42):
@@ -45,14 +57,25 @@ def generate_simulation(start, hours=168, seed=42):
     hour = dates.tz_convert("Asia/Jakarta").hour.to_numpy()
     day = dates.asi8 / (24 * 3600 * 1e9)
     rng = np.random.default_rng(seed)
-    pm25 = np.clip(32 + 9 * np.sin(2*np.pi*(hour-6)/24) + 4*np.cos(2*np.pi*day/7)
-                   + rng.normal(0, 2, hours), 1, None)
-    return pd.DataFrame({"timestamp": dates, "pm2_5": np.round(pm25, 2),
-        "pm10": np.round(np.clip(pm25*1.3 + rng.normal(0, 2, hours), 1, None), 2),
-        "no2": np.round(np.clip(12+pm25*.25+rng.normal(0, 1, hours), .1, None), 2),
-        "so2": np.round(np.clip(4+pm25*.08+rng.normal(0, .4, hours), .1, None), 2),
-        "co": np.round(np.clip(260+pm25*4+rng.normal(0, 10, hours), 1, None), 2),
-        "source": "simulation"})
+    pm25 = np.clip(
+        32
+        + 9 * np.sin(2 * np.pi * (hour - 6) / 24)
+        + 4 * np.cos(2 * np.pi * day / 7)
+        + rng.normal(0, 2, hours),
+        1,
+        None,
+    )
+    return pd.DataFrame(
+        {
+            "timestamp": dates,
+            "pm2_5": np.round(pm25, 2),
+            "pm10": np.round(np.clip(pm25 * 1.3 + rng.normal(0, 2, hours), 1, None), 2),
+            "no2": np.round(np.clip(12 + pm25 * 0.25 + rng.normal(0, 1, hours), 0.1, None), 2),
+            "so2": np.round(np.clip(4 + pm25 * 0.08 + rng.normal(0, 0.4, hours), 0.1, None), 2),
+            "co": np.round(np.clip(260 + pm25 * 4 + rng.normal(0, 10, hours), 1, None), 2),
+            "source": "simulation",
+        }
+    )
 
 
 def append_records(new, path=RAW_FILE):
@@ -65,7 +88,9 @@ def append_records(new, path=RAW_FILE):
     if path.exists():
         old = pd.read_csv(path)
         if "source" not in old or set(old["source"].unique()) != set(new["source"].unique()):
-            raise ValueError("Sumber lama/baru berbeda atau tidak diketahui; gunakan file terpisah.")
+            raise ValueError(
+                "Sumber lama/baru berbeda atau tidak diketahui; gunakan file terpisah."
+            )
         old["timestamp"] = pd.to_datetime(old["timestamp"], utc=True).dt.ceil("h")
         new = pd.concat([old, new], ignore_index=True)
     result = new.drop_duplicates("timestamp", keep="last").sort_values("timestamp")
