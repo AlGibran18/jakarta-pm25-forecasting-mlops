@@ -28,7 +28,6 @@ def main():
         "grafana-serving": (f"{GRAFANA}/d/pm25-serving?kiosk&from=now-5m&to=now", 1180),
         "grafana-drift": (f"{GRAFANA}/d/pm25-drift?kiosk&from=now-5m&to=now", 860),
         "mlflow-run": (f"{MLFLOW}/#/experiments/{experiment}/runs/{version.run_id}", 1100),
-        "mlflow-registry": (f"{MLFLOW}/#/models", 620),
     }
     user = os.getenv("GRAFANA_ADMIN_USER", "admin")
     password = os.getenv("GRAFANA_ADMIN_PASSWORD", "admin")

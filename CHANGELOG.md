@@ -14,6 +14,7 @@ Rilis bertag pertama. Merangkum pengembangan sejak versi tugas kuliah.
 - Dashboard Grafana untuk drift dan pelatihan ulang.
 - Cakupan tes dengan batas minimum 80% di CI, pengecekan tipe pada modul inti, pemindaian kerentanan image, dan pre-commit.
 - Makefile, ruff, `CONTRIBUTING.md`, dan `SECURITY.md`.
+- README ringkas dengan ringkasan bahasa Inggris dan tangkapan layar dari sistem yang berjalan.
 
 ### Diubah
 
