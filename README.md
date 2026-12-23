@@ -15,6 +15,7 @@
 - [Orkestrasi Layanan dengan Docker Compose](#orkestrasi-layanan-dengan-docker-compose)
 - [Model Serving dan Replikasi dengan MLflow Models](#model-serving-dan-replikasi-dengan-mlflow-models)
 - [Observability dan Dashboard](#observability-dan-dashboard)
+- [Drift dan Pelatihan Ulang](#drift-dan-pelatihan-ulang)
 
 ## Latar Belakang dan Tujuan Proyek
 
@@ -36,7 +37,7 @@ Sumber data aktual yang didukung adalah riwayat PM2.5 stasiun US Diplomatic Post
 
 **Dataset demonstrasi yang disertakan berlabel `simulation`, bukan pengukuran aktual Jakarta.** Metrik demonstrasi memverifikasi proses dan reproduksibilitas, belum membuktikan akurasi operasional kualitas udara Jakarta. Data aktual dan simulasi dipisahkan melalui provenance sumber.
 
-Pemantauan feature/target drift dan pelatihan ulang yang dipicu drift merupakan arah pengembangan selanjutnya. Otomatisasi yang tersedia saat ini dipicu oleh perubahan kode, konfigurasi, atau pointer dataset.
+Pemantauan drift dan pelatihan ulang berjalan pada [jalur hidup](docs/live_pipeline.md) terjadwal dengan data OpenWeatherMap. Targetnya adalah estimasi, sehingga galatnya tidak setara dengan akurasi terhadap stasiun. Pipeline utama tetap dipicu oleh perubahan kode, konfigurasi, atau pointer dataset.
 
 
 ## Infrastruktur dan Lingkungan Pengembangan
@@ -645,7 +646,17 @@ Dashboard menyediakan jumlah target UP, total throughput, persentase error, rata
 
 - **Latensi naik dan CPU/RAM naik:** periksa saturasi proses atau permintaan yang lebih mahal. Ini masalah operasional yang belum tentu menunjukkan akurasi model menurun.
 - **Error meningkat atau target DOWN:** periksa input, log model, resource, dan jaringan. Target DOWN berarti scraping gagal; lihat error target untuk membedakan gangguan model dari gangguan monitoring.
-- **Distribusi prediksi berubah:** dapat menjadi sinyal perubahan input/perilaku model dan perlu dibandingkan dengan baseline serta versi model. Pergeseran keluaran saja belum membuktikan data drift ataupun model decay.
+- **Distribusi prediksi berubah:** dapat menjadi sinyal perubahan input/perilaku model dan perlu dibandingkan dengan baseline serta versi model. Pergeseran keluaran saja belum membuktikan data drift ataupun model decay; drift masukan diukur terpisah pada [jalur hidup](docs/live_pipeline.md).
 - **Akurasi operasional:** hitung MAE/RMSE hanya setelah tersedia nilai aktual pada horizon +3 jam dan pasangan timestamp yang benar. Dashboard saat ini tidak mengarang nilai akurasi tanpa ground truth.
 
-Pemantauan ini mendukung investigasi proaktif, tetapi belum menerapkan alert otomatis, retraining, atau autoscaling. Simulasi round-robin menunjukkan metrik setiap replika, bukan bukti pembagian trafik oleh load balancer.
+Pemantauan ini mendukung investigasi proaktif, tetapi belum menerapkan alert otomatis atau autoscaling. Simulasi round-robin menunjukkan metrik setiap replika, bukan bukti pembagian trafik oleh load balancer.
+
+## Drift dan Pelatihan Ulang
+
+Workflow mingguan menarik riwayat OpenWeatherMap, mengukur drift dengan PSI dan KS, lalu melatih model penantang bila drift besar atau galat model aktif melewati ambang. Penantang dipromosikan hanya bila MAE-nya **lebih dari 5%** lebih baik daripada model aktif pada jendela yang sama. Setiap promosi tercatat dan dapat dikembalikan.
+
+```bash
+make live-demo
+```
+
+Perintah di atas mencoba alurnya dengan **data simulasi**, tanpa API key. Aturan, status, rollback, dan batasannya dijelaskan di [docs/live_pipeline.md](docs/live_pipeline.md).

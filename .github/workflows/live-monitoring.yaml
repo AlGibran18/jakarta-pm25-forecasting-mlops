@@ -1,0 +1,109 @@
+name: Pemantauan Data Hidup
+
+# Menarik data OpenWeatherMap, memeriksa drift, melatih ulang bila perlu, dan mencatat promosi.
+# Status disimpan di branch `live-state`; branch `main` tidak pernah diubah oleh workflow ini.
+on:
+  schedule:
+    - cron: "17 20 * * 0" # Senin 03:17 WIB
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Tindakan"
+        type: choice
+        options: [run, force-retrain, rollback, compare-sources]
+        default: run
+      reason:
+        description: "Alasan (wajib untuk rollback)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-state
+  cancel-in-progress: false
+
+env:
+  PYTHON_VERSION: "3.12"
+  DVC_NO_ANALYTICS: "1"
+  ACTION: ${{ inputs.action || 'run' }}
+
+# `shell: bash` mengaktifkan pipefail, sehingga kegagalan sebelum `tee` tidak tertutupi.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  live:
+    name: "Drift, retraining, dan promosi"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Periksa API key
+        id: key
+        env:
+          OWM_API_KEY: ${{ secrets.OWM_API_KEY }}
+        run: |
+          if [ -n "$OWM_API_KEY" ] || [ "$ACTION" = rollback ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Secret OWM_API_KEY belum diisi; pemantauan dilewati."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.ready == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.key.outputs.ready == 'true'
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Pasang dependensi
+        if: steps.key.outputs.ready == 'true'
+        run: pip install -r requirements.txt "dvc[s3]>=3.60,<4"
+      - name: Ambil status dari branch live-state
+        if: steps.key.outputs.ready == 'true'
+        run: |
+          if git ls-remote --exit-code origin refs/heads/live-state > /dev/null; then
+            git fetch --depth=1 origin live-state
+            git worktree add -B live-state state FETCH_HEAD
+          else
+            git worktree add --orphan -b live-state state
+          fi
+      - name: Tarik data OpenWeatherMap
+        if: steps.key.outputs.ready == 'true' && env.ACTION != 'rollback'
+        env:
+          OWM_API_KEY: ${{ secrets.OWM_API_KEY }}
+        run: |
+          if [ "$ACTION" = compare-sources ]; then
+            python -m src.data.ingest_owm --start 2020-11-27 --end 2025-04-10
+          else
+            python -m src.data.ingest_owm --start "$(date -u -d '760 days ago' +%F)"
+          fi
+      - name: Bandingkan dengan stasiun
+        if: steps.key.outputs.ready == 'true' && env.ACTION == 'compare-sources'
+        run: |
+          make data
+          python -m src.monitoring.compare_sources --output state/source_comparison.json
+          { echo '```json'; cat state/source_comparison.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Jalankan pemantauan
+        if: steps.key.outputs.ready == 'true' && (env.ACTION == 'run' || env.ACTION == 'force-retrain')
+        run: |
+          flags=()
+          if [ "$ACTION" = force-retrain ]; then flags+=(--force); fi
+          python -m src.monitoring.live run "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Kembalikan model sebelumnya
+        if: steps.key.outputs.ready == 'true' && env.ACTION == 'rollback'
+        env:
+          REASON: ${{ inputs.reason }}
+        run: python -m src.monitoring.live rollback --reason "${REASON:?Alasan rollback wajib diisi}"
+      - name: Simpan status ke branch live-state
+        if: steps.key.outputs.ready == 'true'
+        run: |
+          cp docs/live_state_readme.md state/README.md
+          cd state
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "live: $ACTION run ${GITHUB_RUN_NUMBER}"
+          git push origin live-state
