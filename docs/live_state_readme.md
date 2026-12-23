@@ -9,6 +9,6 @@ Branch ini ditulis otomatis oleh workflow **Pemantauan Data Hidup**. Jangan diga
 | `report.json` | Laporan pemantauan terakhir |
 | `history.jsonl` | Seluruh laporan |
 | `models/` | Beberapa versi model terakhir |
-| `source_comparison.json` | Selisih estimasi OpenWeatherMap terhadap stasiun, bila sudah dijalankan |
+| `source_comparison.json` | Selisih estimasi Open-Meteo terhadap stasiun, bila sudah dijalankan |
 
-Model dan statistik di sini diturunkan dari data [OpenWeather](https://openweathermap.org/), berupa **estimasi**, bukan pengukuran stasiun. Data mentahnya tidak disimpan.
+Model dan statistik di sini diturunkan dari data [Open-Meteo](https://open-meteo.com/) (model CAMS, lisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), berupa **estimasi**, bukan pengukuran stasiun. Data mentahnya tidak disimpan.

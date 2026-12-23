@@ -5,40 +5,80 @@ Proyek ini memakai dua sumber nyata dengan peran yang berbeda.
 | Jalur | Target | Peran | Dilatih ulang otomatis? |
 | --- | --- | --- | --- |
 | `pm25-openaq` | Pengukuran stasiun | Acuan akurasi | Tidak. Data stasiun berhenti April 2025 |
-| Jalur hidup `owm_live` | **Estimasi** OpenWeatherMap | Memantau drift dan melatih ulang | Ya, bila syaratnya terpenuhi |
+| Jalur hidup `openmeteo_live` | **Estimasi** model CAMS lewat Open-Meteo | Memantau drift dan melatih ulang | Ya, bila syaratnya terpenuhi |
 
-Galat jalur hidup diukur terhadap estimasi OpenWeatherMap. Angkanya **tidak boleh** dibandingkan dengan akurasi model stasiun.
+Galat jalur hidup diukur terhadap estimasi Open-Meteo. Angkanya **tidak boleh** dibandingkan dengan akurasi model stasiun.
 
 ## Satu putaran
 
 Workflow [Pemantauan Data Hidup](../.github/workflows/live-monitoring.yaml) berjalan setiap Senin 03.17 WIB dan dapat dijalankan manual.
 
-1. Menarik ulang 760 hari riwayat per jam dari OpenWeatherMap pada koordinat stasiun.
+1. Menarik ulang 760 hari riwayat per jam dari Open-Meteo pada koordinat stasiun. Jam yang belum terjadi (prakiraan) dibuang.
 2. Membandingkan 30 hari terbaru dengan periode yang sama (±45 hari) pada tahun-tahun sebelumnya, agar pergantian musim tidak selalu terbaca sebagai drift.
 3. Menilai model aktif pada 30 hari terbaru.
 4. Melatih penantang bila ada PSI ≥ 0,25, model aktif melanggar ambang, atau belum ada model aktif. Data latih berakhir sebelum jendela penilaian.
 5. Mempromosikan penantang hanya bila lolos ambang kualitas **dan** MAE-nya lebih dari 5% lebih baik daripada model aktif pada jendela yang sama.
 
-Semua angka diatur di `configs/monitoring.yaml` dan bagian `owm_live` pada `configs/thresholds.yaml`.
+Semua angka diatur di `configs/monitoring.yaml` dan bagian `openmeteo_live` pada `configs/thresholds.yaml`.
+
+## Putaran pertama: 23 Desember 2026
+
+Jendela penilaian: 23 November – 23 Desember 2026, 717 baris. Data latih: 17.520 baris sebelum jendela itu.
+
+| Metode | MAE (µg/m³) | RMSE |
+| --- | ---: | ---: |
+| Model versi 1 | 9,31 | 12,45 |
+| Persistence | 14,16 | 19,31 |
+
+| Polutan | PSI | Status |
+| --- | ---: | --- |
+| CO | 0,458 | Drift besar |
+| NO2 | 0,379 | Drift besar |
+| PM2.5 | 0,281 | Drift besar |
+| PM10 | 0,274 | Drift besar |
+| SO2 | 0,156 | Drift sedang |
+
+Rata-rata PM2.5 pada jendela ini 50,3 µg/m³, dibanding 38,4 pada musim yang sama di tahun-tahun sebelumnya. Model versi 1 diaktifkan karena belum ada model sebelumnya dan lolos ambang kualitas.
+
+Targetnya estimasi Open-Meteo. MAE 9,31 kebetulan sama dengan MAE model stasiun, tetapi keduanya **tidak sebanding**.
+
+## Selisih terhadap stasiun
+
+Diukur pada 4.055 jam yang tersedia di kedua sumber, Agustus 2022 – April 2025.
+
+| Periode | Jam | Rata-rata stasiun | Rata-rata estimasi | MAE | Korelasi |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2022 | 741 | 26,6 | 52,0 | 28,0 | 0,27 |
+| 2023 | 1.860 | 44,8 | 58,2 | 26,0 | 0,16 |
+| 2024 | 586 | 31,9 | 54,3 | 26,0 | 0,50 |
+| 2025 | 868 | 17,3 | 45,6 | 29,4 | 0,38 |
+| **Semua** | **4.055** | **33,7** | **53,8** | **27,1** | **0,31** |
+
+Estimasi ini terlalu berbeda untuk mewakili stasiun Jakarta Central. Jalur hidup menunjukkan proses MLOps dengan data yang terus berubah, bukan kondisi udara di stasiun.
 
 ## Status dan rollback
 
-Status disimpan di branch `live-state`: model aktif, beberapa versi terakhir, setiap laporan, dan catatan promosi beserta alasannya. Branch `main` tidak diubah. Data mentah OpenWeatherMap tidak disimpan.
+Status disimpan di branch `live-state`: model aktif, beberapa versi terakhir, setiap laporan, dan catatan promosi beserta alasannya. Branch `main` tidak diubah. Data mentah tidak disimpan. Model aktif dari sumber lain ditolak, sehingga simulasi dan data hidup tidak tercampur.
 
 Untuk mengembalikan model sebelumnya, jalankan workflow secara manual dengan tindakan `rollback` dan isi alasannya. Rollback juga tercatat.
 
 ## Menyiapkan
 
-Isi secret `OWM_API_KEY` di **Settings → Secrets and variables → Actions**. Tanpa kunci, workflow berhenti dengan peringatan. Jadwal baru aktif setelah workflow berada di `main`; GitHub menonaktifkan jadwal pada repo publik yang tidak aktif selama 60 hari.
+Jalur hidup tidak memerlukan API key. Jadwal baru aktif setelah workflow berada di `main`; GitHub menonaktifkan jadwal pada repo publik yang tidak aktif selama 60 hari.
 
 | Tindakan manual | Hasil |
 | --- | --- |
 | `run` | Satu putaran biasa |
 | `force-retrain` | Melatih penantang walau tidak ada pemicu; aturan promosi tetap berlaku |
 | `rollback` | Mengaktifkan kembali model sebelumnya |
-| `compare-sources` | Mengukur selisih estimasi OpenWeatherMap terhadap stasiun pada November 2020 – April 2025 |
+| `check-owm` | Memeriksa apakah OpenWeatherMap menjawab, tanpa mengubah status. Perlu secret `OWM_API_KEY` |
+| `compare-sources` | Mengukur selisih estimasi Open-Meteo terhadap stasiun pada Agustus 2022 – April 2025 |
 
-## Mencoba tanpa kunci
+## Mengapa bukan OpenWeatherMap
+
+Rencana awal memakai OpenWeatherMap. Pada 23 Desember 2026, API-nya hanya menjawab riwayat sekitar 3 hari terakhir; permintaan untuk hari yang lebih lama tidak dijawab dalam 45 detik, walau kuncinya valid. Penyebabnya belum diketahui. Kodenya (`src/data/ingest_owm.py`, dataset `owm_live`) tetap ada. Untuk memakainya lagi, tarik datanya, ganti `dataset` di `configs/monitoring.yaml`, dan pakai folder status yang baru.
+
+## Mencoba dengan simulasi
 
 ```bash
 make live-demo
@@ -58,7 +98,7 @@ git fetch origin live-state
 git worktree add state FETCH_HEAD
 ```
 
-Panel **Sumber data** menampilkan `owm_live` atau `simulation`, sehingga demo tidak tertukar dengan data hidup.
+Panel **Sumber data** menampilkan `openmeteo_live` atau `simulation`, sehingga demo tidak tertukar dengan data hidup.
 
 ## Batasan
 
@@ -69,4 +109,4 @@ Panel **Sumber data** menampilkan `owm_live` atau `simulation`, sehingga demo ti
 
 ## Atribusi
 
-Data polusi udara: [OpenWeather](https://openweathermap.org/), menurut [halaman harganya](https://openweathermap.org/full-price) berlisensi ODbL dan wajib mencantumkan atribusi.
+Data polusi udara: [Open-Meteo.com](https://open-meteo.com/), berlisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) dan bersumber dari model Copernicus Atmosphere Monitoring Service (CAMS). Perubahan: waktu yang belum terjadi dibuang, lalu data diubah menjadi fitur. API gratisnya hanya untuk penggunaan nonkomersial.

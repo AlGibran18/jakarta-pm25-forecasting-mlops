@@ -40,9 +40,9 @@ Prinsip kerja yang diminta pemilik:
 | 1 | Kerapian repo: ruff, `pyproject.toml`, Makefile, lint di CI, perbaikan nama repo | Selesai, di-merge lewat PR #17 |
 | 2 | Data nyata (gabungan) | Selesai, di-merge lewat PR #18. Dataset OpenAQ PM2.5 terversi; lihat `docs/data_sources.md`. Model nyata hanya memakai PM2.5 dan waktu. OpenWeatherMap disimpan terpisah dan belum diuji dengan kunci sungguhan |
 | 3 | Model yang jujur | Selesai, di-merge lewat PR #19. Model `pm25-openaq`; lihat `docs/model_card.md`. Data uji mulai 2022 tidak boleh dipakai untuk memilih model. API belum memakainya |
-| 4 | Drift dan retraining | Kode di-merge lewat PR #20; menunggu `OWM_API_KEY` untuk putaran pertama |
+| 4 | Drift dan retraining | Selesai. Kode di PR #20; data asli dari Open-Meteo berjalan sejak 23 Desember 2026 |
 | 5 | Kualitas rekayasa | Selesai, di-merge lewat PR #21. Tanpa Dependabot atas keputusan pemilik; rilis `v0.5.0` diterbitkan pemilik |
-| 6 | Presentasi portofolio | Di branch `feat/portfolio`. README ringkas; laporan panjang di `docs/PANDUAN.md` |
+| 6 | Presentasi portofolio | Selesai, PR #22, rilis v0.5.0 |
 
 Cara memeriksa tahap 1: `git log --oneline -5`, `ls Makefile pyproject.toml requirements-lint.txt`, lalu `make check` setelah `make install` dan `make data`.
 
@@ -111,3 +111,7 @@ Setiap PR berisi: ringkasan perubahan, alasan, cara menguji, dan hal yang belum 
 - Stage Model Registry sudah deprecated di MLflow 3.x tetapi masih dipakai bersama alias; saat mempromosikan ke Production, hapus alias `staging` yang basi.
 - Registry di CI bersifat sementara; jangan mengklaimnya sebagai registry permanen.
 - Pemilik bekerja di VS Code dengan WSL Ubuntu (clone di `~/projects/`), kadang di GitHub Codespaces. Jangan mengasumsikan path Windows.
+
+## Sumber jalur hidup (23 Desember 2026)
+
+Pemilik menyetujui penggantian OpenWeatherMap dengan Open-Meteo. OpenWeatherMap hanya menjawab riwayat sekitar 3 hari terakhir walau kuncinya valid. Alasan, hasil putaran pertama, dan selisih terhadap stasiun ada di `docs/live_pipeline.md`.

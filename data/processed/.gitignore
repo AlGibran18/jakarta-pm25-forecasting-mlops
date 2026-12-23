@@ -2,3 +2,4 @@
 .env
 /features_openaq.csv
 /features_owm.csv
+/features_openmeteo.csv

@@ -2,6 +2,22 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan nomor versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [Belum dirilis]
+
+### Ditambahkan
+
+- Jalur hidup berjalan dengan data asli dari Open-Meteo, tanpa API key. [Hasil putaran pertama](docs/live_pipeline.md#putaran-pertama-23-desember-2026) dan selisihnya terhadap stasiun dipublikasikan.
+- Tindakan `check-owm` untuk memeriksa apakah OpenWeatherMap menjawab.
+
+### Diubah
+
+- Sumber jalur hidup diganti dari OpenWeatherMap ke Open-Meteo karena OpenWeatherMap hanya menjawab riwayat sekitar 3 hari terakhir.
+- Model aktif dari sumber data lain ditolak, sehingga simulasi dan data hidup tidak tercampur.
+
+### Diperbaiki
+
+- Penarikan riwayat OpenWeatherMap mencoba ulang saat koneksi lambat atau server sibuk, dan menyebutkan jenis galatnya.
+
 ## [0.5.0] - 2026-12-23
 
 Rilis bertag pertama. Merangkum pengembangan sejak versi tugas kuliah.

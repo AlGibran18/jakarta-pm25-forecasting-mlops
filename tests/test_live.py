@@ -1,11 +1,13 @@
 import json
+import traceback
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 from prometheus_client.parser import text_string_to_metric_families
 
-from src.data import ingest_owm
+from src.data import ingest_openmeteo, ingest_owm
 from src.data.ingest_data import generate_simulation
 from src.features.schema import POLLUTANTS
 from src.monitoring.exporter import render
@@ -13,6 +15,7 @@ from src.monitoring.live import load_config, retrain_reasons, run, summarize
 from src.monitoring.store import ModelStore, decide_promotion
 
 NOW = datetime(2026, 12, 1, tzinfo=UTC)
+KEY = "private-test-key"
 LIMITS = {"mae_max": 15.0, "mae_skill_min": 0.05}
 
 
@@ -133,6 +136,14 @@ def test_drift_triggers_retraining(simulated, tmp_path):
     assert report["decision"] is not None
 
 
+def test_active_model_from_another_source_is_refused(simulated, tmp_path):
+    config, raw = simulated
+    run(raw, tmp_path, config, NOW)
+    live = raw.assign(source="openmeteo_live")
+    with pytest.raises(ValueError, match="folder status yang terpisah"):
+        run(live, tmp_path, {**config, "dataset": "openmeteo_live"}, NOW)
+
+
 def test_exporter_without_report(tmp_path):
     assert "pm25_live_report_available 0" in render(tmp_path / "tidak_ada.json")
 
@@ -150,14 +161,82 @@ def test_owm_history_joins_chunks_without_duplicates(monkeypatch):
     assert set(df["source"]) == {"owm_live"}
 
 
-def test_owm_errors_never_expose_key(monkeypatch):
-    def fail(*args, **kwargs):
-        raise ingest_owm.requests.ConnectionError("https://x/?appid=private-test-key")
+@pytest.fixture
+def owm(monkeypatch):
+    """Ganti jaringan dengan daftar jawaban; kembalikan pemanggil dan jumlah permintaan."""
 
-    monkeypatch.setattr(ingest_owm.requests, "get", fail)
+    def prepare(*answers):
+        calls = []
+
+        def get(*args, **kwargs):
+            calls.append(kwargs)
+            answer = answers[min(len(calls), len(answers)) - 1]
+            if isinstance(answer, Exception):
+                raise answer
+            return SimpleNamespace(status_code=answer, json=lambda: {"list": ["data"]})
+
+        monkeypatch.setattr(ingest_owm.requests, "get", get)
+        monkeypatch.setattr(ingest_owm.time, "sleep", lambda seconds: None)
+        start = pd.Timestamp("2024-01-01", tz="UTC")
+        return calls, lambda: ingest_owm.request_chunk(KEY, start, start)
+
+    return prepare
+
+
+def test_owm_temporary_failures_are_retried(owm):
+    calls, request = owm(ingest_owm.requests.ReadTimeout("lambat"), 503, 429, 200)
+    assert request() == ["data"] and len(calls) == 4
+
+
+def test_owm_rejected_key_is_not_retried(owm):
+    calls, request = owm(401)
+    with pytest.raises(RuntimeError, match="1 percobaan: HTTP 401"):
+        request()
+    assert len(calls) == 1
+
+
+def test_owm_errors_never_expose_key(owm):
+    calls, request = owm(ingest_owm.requests.ConnectionError(f"https://x/?appid={KEY}"))
+    with pytest.raises(RuntimeError, match="4 percobaan: ConnectionError") as error:
+        request()
+    text = "".join(traceback.format_exception(error.value))
+    assert KEY not in text and len(calls) == 4
+
+
+def test_owm_requires_key():
     start = pd.Timestamp("2024-01-01", tz="UTC")
-    with pytest.raises(RuntimeError) as error:
-        ingest_owm.fetch_history("private-test-key", start, start + pd.Timedelta(days=1))
-    assert "private-test-key" not in str(error.value) and error.value.__suppress_context__
     with pytest.raises(ValueError, match="OWM_API_KEY"):
         ingest_owm.fetch_history("", start, start)
+
+
+def test_owm_check_reports_each_case_without_key(owm, capsys):
+    owm(401, 200, ingest_owm.requests.ReadTimeout(KEY), 200)
+    results = ingest_owm.check_api(KEY, pd.Timestamp("2026-01-01", tz="UTC"))
+    assert list(results.values())[:3] == ["HTTP 401", "HTTP 200, 1 baris", "ReadTimeout"]
+    assert KEY not in capsys.readouterr().out
+
+
+def openmeteo_answer(hours, start="2026-01-01"):
+    times = pd.date_range(start, periods=hours, freq="h").strftime("%Y-%m-%dT%H:%M").tolist()
+    values = [None, *range(1, hours)]
+    return {"hourly": {"time": times, **dict.fromkeys(ingest_openmeteo.VARIABLES.values(), values)}}
+
+
+def test_openmeteo_drops_forecast_hours_and_keeps_gaps(monkeypatch):
+    monkeypatch.setattr(ingest_openmeteo, "get_json", lambda *a: openmeteo_answer(24))
+    start = pd.Timestamp("2026-01-01", tz="UTC")
+    df = ingest_openmeteo.fetch_history(start, start + pd.Timedelta(hours=10))
+    assert len(df) == 11 and df["timestamp"].max() == start + pd.Timedelta(hours=10)
+    assert df[POLLUTANTS].iloc[0].isna().all() and df["co"].iloc[10] == 10
+    assert set(df["source"]) == {"openmeteo_live"}
+
+
+def test_openmeteo_rejects_incomplete_or_empty_answers(monkeypatch):
+    start = pd.Timestamp("2026-01-01", tz="UTC")
+    answer = openmeteo_answer(1)
+    monkeypatch.setattr(ingest_openmeteo, "get_json", lambda *a: answer)
+    with pytest.raises(ValueError, match="tidak mengembalikan data"):
+        ingest_openmeteo.fetch_history(start, start)
+    del answer["hourly"]["carbon_monoxide"]
+    with pytest.raises(ValueError, match="polutan wajib"):
+        ingest_openmeteo.fetch_history(start, start)

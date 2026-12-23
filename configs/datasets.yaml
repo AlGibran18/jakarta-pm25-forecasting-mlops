@@ -23,6 +23,15 @@ openaq_historical:   # PM2.5 terukur, stasiun US Diplomatic Post: Jakarta Centra
   negative: missing
   versioned: true
 
+openmeteo_live:      # Estimasi model CAMS lewat Open-Meteo, bukan pengukuran stasiun.
+  source: openmeteo_live
+  raw: data/raw/openmeteo_live.csv
+  features: data/processed/features_openmeteo.csv
+  pollutants: [pm2_5, pm10, no2, so2, co]
+  max_valid: null
+  negative: missing
+  versioned: false
+
 owm_live:            # Estimasi OpenWeatherMap untuk satu koordinat, bukan pengukuran stasiun.
   source: owm_live
   raw: data/raw/owm_live.csv

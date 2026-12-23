@@ -39,7 +39,7 @@ Sumber data aktual yang didukung adalah riwayat PM2.5 stasiun US Diplomatic Post
 
 **Dataset demonstrasi yang disertakan berlabel `simulation`, bukan pengukuran aktual Jakarta.** Metrik demonstrasi memverifikasi proses dan reproduksibilitas, belum membuktikan akurasi operasional kualitas udara Jakarta. Data aktual dan simulasi dipisahkan melalui provenance sumber.
 
-Pemantauan drift dan pelatihan ulang berjalan pada [jalur hidup](live_pipeline.md) terjadwal dengan data OpenWeatherMap. Targetnya adalah estimasi, sehingga galatnya tidak setara dengan akurasi terhadap stasiun. Pipeline utama tetap dipicu oleh perubahan kode, konfigurasi, atau pointer dataset.
+Pemantauan drift dan pelatihan ulang berjalan pada [jalur hidup](live_pipeline.md) terjadwal dengan data Open-Meteo. Targetnya adalah estimasi, sehingga galatnya tidak setara dengan akurasi terhadap stasiun. Pipeline utama tetap dipicu oleh perubahan kode, konfigurasi, atau pointer dataset.
 
 
 ## Infrastruktur dan Lingkungan Pengembangan
@@ -167,7 +167,8 @@ Tahapan pipeline:
 | --- | --- | --- | --- |
 | `simulation` | Data bangkitan, **bukan pengamatan** | Lima polutan | Demo, tes, dan CI |
 | `openaq_historical` | Pengukuran per jam stasiun US Diplomatic Post: Jakarta Central (lokasi OpenAQ 8637), Nov 2016 – Apr 2025 | PM2.5 | Pelatihan dan evaluasi model data nyata |
-| `owm_live` | Estimasi OpenWeatherMap untuk satu koordinat, bukan pengukuran stasiun | Lima polutan | Data terbaru dan pemantauan drift |
+| `openmeteo_live` | Estimasi CAMS lewat Open-Meteo untuk satu koordinat, bukan pengukuran stasiun | Lima polutan | Data terbaru dan pemantauan drift |
+| `owm_live` | Estimasi OpenWeatherMap, bukan pengukuran stasiun | Lima polutan | Cadangan; tidak dipakai jalur hidup |
 
 **Atribusi:** data PM2.5 berasal dari U.S. Department of State dan U.S. EPA AirNow, diakses melalui [OpenAQ](https://openaq.org). Data bersifat *preliminary* dan tidak boleh menjadi dasar kebijakan atau peringatan kesehatan. Lisensi MIT repo ini tidak mencakup data tersebut. Lihat [sumber, ketentuan, dan kualitas data](data_sources.md).
 
@@ -674,7 +675,7 @@ Pemantauan ini mendukung investigasi proaktif, tetapi belum menerapkan alert oto
 
 ## Drift dan Pelatihan Ulang
 
-Workflow mingguan menarik riwayat OpenWeatherMap, mengukur drift dengan PSI dan KS, lalu melatih model penantang bila drift besar atau galat model aktif melewati ambang. Penantang dipromosikan hanya bila MAE-nya **lebih dari 5%** lebih baik daripada model aktif pada jendela yang sama. Setiap promosi tercatat dan dapat dikembalikan.
+Workflow mingguan menarik riwayat Open-Meteo, mengukur drift dengan PSI dan KS, lalu melatih model penantang bila drift besar atau galat model aktif melewati ambang. Penantang dipromosikan hanya bila MAE-nya **lebih dari 5%** lebih baik daripada model aktif pada jendela yang sama. Setiap promosi tercatat dan dapat dikembalikan.
 
 ```bash
 make live-demo

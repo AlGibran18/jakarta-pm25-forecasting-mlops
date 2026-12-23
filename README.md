@@ -24,6 +24,12 @@ Galat model **9,6% lebih kecil** daripada persistence (rentang 95%: 6,9% – 12,
 
 **Kelemahan utama:** saat PM2.5 mencapai 55 µg/m³ atau lebih, model justru lebih buruk daripada persistence (MAE 21,98 dibanding 20,36) dan cenderung memprediksi terlalu rendah. Jangan memakainya untuk peringatan kesehatan. Rinciannya ada di [model card](docs/model_card.md).
 
+## Pemantauan dengan data terbaru
+
+Setiap minggu, workflow menarik estimasi polusi terbaru, mengukur drift, dan melatih ulang bila perlu. Putaran pertama pada 23 Desember 2026 menemukan drift besar pada empat dari lima polutan, lalu melatih dan mengaktifkan model versi 1.
+
+Pada 30 hari terakhir, MAE model 9,31 µg/m³ dibanding 14,16 untuk persistence. **Angka ini diukur terhadap estimasi Open-Meteo, bukan stasiun.** Kemiripannya dengan 9,31 pada tabel di atas hanya kebetulan; data dan modelnya berbeda. Rinciannya ada di [jalur hidup](docs/live_pipeline.md), dan laporannya di branch [`live-state`](https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/tree/live-state).
+
 ## Arsitektur
 
 ```mermaid
@@ -37,7 +43,7 @@ flowchart LR
     registry -->|model demo| serving["3 replika<br/>MLflow Models"]
     serving --> prom["Prometheus"]
     prom --> grafana["Grafana"]
-    owm["OpenWeatherMap<br/>estimasi terbaru"] --> live["Drift, latih ulang,<br/>promosi, rollback"]
+    cams["Open-Meteo (CAMS)<br/>estimasi terbaru"] --> live["Drift, latih ulang,<br/>promosi, rollback"]
     live --> prom
 ```
 
@@ -109,7 +115,7 @@ Buka API di <http://localhost:18000/docs> dan MLflow di <http://localhost:5000>.
 ## Batasan
 
 - **API masih melayani model demo dari data simulasi.** Model data nyata berstatus `candidate` karena masukannya berbeda.
-- **Jalur OpenWeatherMap belum pernah dijalankan dengan data asli.** Alurnya baru diuji dengan simulasi.
+- **Jalur hidup memakai estimasi, bukan pengukuran.** Rata-ratanya 20 µg/m³ di atas stasiun dan korelasinya hanya 0,31, jadi tidak menggambarkan udara di stasiun itu.
 - Hanya satu stasiun, dan datanya berhenti pada April 2025. Akurasi hari ini tidak diketahui.
 - Data stasiun bersifat *preliminary*.
 - Tidak ada autentikasi, alert otomatis, atau demo daring. Sistem ini untuk dijalankan lokal.
@@ -130,4 +136,4 @@ Lebih dari 130 tes dengan cakupan minimal 80%, pengecekan tipe pada modul inti, 
 
 ## Lisensi dan atribusi
 
-Kode berlisensi [MIT](LICENSE). Data PM2.5 stasiun: U.S. Department of State dan U.S. EPA AirNow, diakses melalui [OpenAQ](https://openaq.org); lisensi MIT tidak berlaku untuk data ini. Data polusi terbaru: [OpenWeather](https://openweathermap.org/).
+Kode berlisensi [MIT](LICENSE). Data PM2.5 stasiun: U.S. Department of State dan U.S. EPA AirNow, diakses melalui [OpenAQ](https://openaq.org); lisensi MIT tidak berlaku untuk data ini. Data polusi terbaru: [Open-Meteo.com](https://open-meteo.com/) dari model CAMS, lisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

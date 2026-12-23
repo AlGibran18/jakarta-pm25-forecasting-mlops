@@ -64,7 +64,7 @@ Model harus memenuhi MAE maksimal 15 µg/m³ (LK-01) **dan** MAE minimal 5% lebi
 - Data berhenti pada April 2025. Akurasi hari ini tidak diketahui.
 - Tidak memakai data cuaca, kebakaran, atau lalu lintas.
 - Data 2023–2024 sangat berlubang, sehingga evaluasi condong ke periode saat alat beroperasi.
-- Model belum diuji dengan masukan OpenWeatherMap, yang berupa estimasi dan bukan pengukuran stasiun ini.
+- Model belum diuji dengan masukan Open-Meteo. Estimasi itu rata-rata 20 µg/m³ lebih tinggi daripada stasiun ini dengan korelasi 0,31, jadi tidak bisa menggantikan pengukuran. Lihat [perbandingannya](live_pipeline.md#selisih-terhadap-stasiun).
 
 ## Penggunaan
 

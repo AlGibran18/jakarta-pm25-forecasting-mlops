@@ -1,4 +1,4 @@
-"""Ukur selisih estimasi OpenWeatherMap terhadap pengukuran stasiun pada jam yang sama."""
+"""Ukur selisih estimasi jalur hidup terhadap pengukuran stasiun pada jam yang sama."""
 
 import argparse
 import json
@@ -9,6 +9,7 @@ import pandas as pd
 
 from src.data.datasets import get_dataset
 from src.features.preprocess import clean_observations
+from src.monitoring.live import load_config
 
 MIN_HOURS = 24 * 30
 
@@ -46,13 +47,14 @@ def compare_sources(station, estimate):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--estimate", default=load_config()["dataset"])
     p.add_argument("--output", default="source_comparison.json")
     args = p.parse_args()
     frames = []
-    for name in ("openaq_historical", "owm_live"):
+    for name in ("openaq_historical", args.estimate):
         dataset = get_dataset(name)
         frames.append(clean_observations(pd.read_csv(dataset.raw), dataset)[0])
-    text = json.dumps(compare_sources(*frames), indent=2)
+    text = json.dumps({"estimate": args.estimate, **compare_sources(*frames)}, indent=2)
     Path(args.output).write_text(text + "\n", encoding="utf-8")
     print(text)
 

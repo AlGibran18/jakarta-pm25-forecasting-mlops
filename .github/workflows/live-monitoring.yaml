@@ -1,6 +1,6 @@
 name: Pemantauan Data Hidup
 
-# Menarik data OpenWeatherMap, memeriksa drift, melatih ulang bila perlu, dan mencatat promosi.
+# Menarik data Open-Meteo, memeriksa drift, melatih ulang bila perlu, dan mencatat promosi.
 # Status disimpan di branch `live-state`; branch `main` tidak pernah diubah oleh workflow ini.
 on:
   schedule:
@@ -10,7 +10,7 @@ on:
       action:
         description: "Tindakan"
         type: choice
-        options: [run, force-retrain, rollback, compare-sources]
+        options: [run, force-retrain, rollback, compare-sources, check-owm]
         default: run
       reason:
         description: "Alasan (wajib untuk rollback)"
@@ -40,29 +40,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Periksa API key
-        id: key
-        env:
-          OWM_API_KEY: ${{ secrets.OWM_API_KEY }}
-        run: |
-          if [ -n "$OWM_API_KEY" ] || [ "$ACTION" = rollback ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Secret OWM_API_KEY belum diisi; pemantauan dilewati."
-          fi
       - uses: actions/checkout@v7
-        if: steps.key.outputs.ready == 'true'
       - uses: actions/setup-python@v7
-        if: steps.key.outputs.ready == 'true'
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
       - name: Pasang dependensi
-        if: steps.key.outputs.ready == 'true'
         run: pip install -r requirements.txt "dvc[s3]>=3.60,<4"
       - name: Ambil status dari branch live-state
-        if: steps.key.outputs.ready == 'true'
         run: |
           if git ls-remote --exit-code origin refs/heads/live-state > /dev/null; then
             git fetch --depth=1 origin live-state
@@ -70,35 +55,38 @@ jobs:
           else
             git worktree add --orphan -b live-state state
           fi
-      - name: Tarik data OpenWeatherMap
-        if: steps.key.outputs.ready == 'true' && env.ACTION != 'rollback'
+      - name: Periksa apakah OpenWeatherMap menjawab
+        if: env.ACTION == 'check-owm'
         env:
           OWM_API_KEY: ${{ secrets.OWM_API_KEY }}
+        run: python -m src.data.ingest_owm --check | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Tarik data Open-Meteo
+        if: env.ACTION != 'rollback' && env.ACTION != 'check-owm'
         run: |
           if [ "$ACTION" = compare-sources ]; then
-            python -m src.data.ingest_owm --start 2020-11-27 --end 2025-04-10
+            python -m src.data.ingest_openmeteo --end 2025-04-10
           else
-            python -m src.data.ingest_owm --start "$(date -u -d '760 days ago' +%F)"
+            python -m src.data.ingest_openmeteo --start "$(date -u -d '760 days ago' +%F)"
           fi
       - name: Bandingkan dengan stasiun
-        if: steps.key.outputs.ready == 'true' && env.ACTION == 'compare-sources'
+        if: env.ACTION == 'compare-sources'
         run: |
           make data
           python -m src.monitoring.compare_sources --output state/source_comparison.json
           { echo '```json'; cat state/source_comparison.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Jalankan pemantauan
-        if: steps.key.outputs.ready == 'true' && (env.ACTION == 'run' || env.ACTION == 'force-retrain')
+        if: env.ACTION == 'run' || env.ACTION == 'force-retrain'
         run: |
           flags=()
           if [ "$ACTION" = force-retrain ]; then flags+=(--force); fi
           python -m src.monitoring.live run "${flags[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Kembalikan model sebelumnya
-        if: steps.key.outputs.ready == 'true' && env.ACTION == 'rollback'
+        if: env.ACTION == 'rollback'
         env:
           REASON: ${{ inputs.reason }}
         run: python -m src.monitoring.live rollback --reason "${REASON:?Alasan rollback wajib diisi}"
       - name: Simpan status ke branch live-state
-        if: steps.key.outputs.ready == 'true'
+        if: env.ACTION != 'check-owm'
         run: |
           cp docs/live_state_readme.md state/README.md
           cd state
