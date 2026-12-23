@@ -1,4 +1,4 @@
-"""Pin model Production dan siapkan input standar MLflow Models."""
+"""Pin model stasiun Production dan siapkan input standar MLflow Models."""
 
 import argparse
 import json
@@ -9,42 +9,53 @@ import tempfile
 from pathlib import Path
 
 import mlflow
-import yaml
 from mlflow import MlflowClient
 
-from src.features.schema import PROTOCOL
-from src.models.evaluate_model import check_thresholds
-from src.models.train import load_data, verify_data_version
+from src.models.backtest import split_test
+from src.models.evaluate_model import check_thresholds, load_thresholds
+from src.models.openaq import load_config, load_experiment_frame
+from src.models.station import ALIAS, config_md5
+from src.models.train import verify_data_version
 
 
-def validate_production(version, run, raw_md5, features_md5, thresholds):
-    if version.current_stage != "Production" or run.info.status != "FINISHED":
-        raise ValueError("Alias production harus menunjuk model Production dari run FINISHED")
-    expected = {
-        "data_version_md5": features_md5,
-        "raw_data_version_md5": raw_md5,
-        "evaluation_protocol": PROTOCOL,
-    }
-    if any(run.data.tags.get(key) != value for key, value in expected.items()):
+def validate_production(version, run, expected, thresholds):
+    """Hanya run selesai dengan data, protokol, dan konfigurasi aktif yang boleh dibungkus."""
+    if run.info.status != "FINISHED":
+        raise ValueError("Alias production harus menunjuk model dari run FINISHED")
+    tags = {**run.data.tags, **version.tags}
+    if any(tags.get(key) != value for key, value in expected.items()):
         raise ValueError("Lineage model Production tidak cocok dengan dataset/protokol aktif")
-    if not math.isfinite(run.data.metrics.get("val_rmse", float("inf"))):
-        raise ValueError("Model Production tidak memiliki validation RMSE yang valid")
+    if not math.isfinite(run.data.metrics.get("cv_mae", float("inf"))):
+        raise ValueError("Model Production tidak memiliki MAE validasi yang valid")
     violations = check_thresholds(run.data.metrics, thresholds)
     if violations:
         raise ValueError("Model Production gagal gerbang kualitas: " + "; ".join(violations))
 
 
+def example_rows(test, columns):
+    """Dua baris terbaru yang lengkap dan satu baris dengan fitur riwayat kosong."""
+    complete = test[columns].notna().all(axis=1)
+    return [*test.index[complete][-2:], *test.index[~complete][-1:]]
+
+
 def prepare(tracking_uri, output):
-    raw_md5 = verify_data_version("data/raw/air_quality_raw.csv")
-    features_md5 = verify_data_version("data/processed/features.csv")
+    config = load_config()
+    frame, dataset = load_experiment_frame(config["dataset"])
+    expected = {
+        "raw_data_version_md5": verify_data_version(dataset.raw),
+        "data_version_md5": verify_data_version(dataset.features),
+        "evaluation_protocol": config["protocol"],
+        "config_md5": config_md5(),
+        "data_source": dataset.source,
+    }
     mlflow.set_tracking_uri(tracking_uri)
     client = MlflowClient()
-    version = client.get_model_version_by_alias("pm25-xgboost", "production")
+    name = config["model_name"]
+    version = client.get_model_version_by_alias(name, ALIAS)
     run = client.get_run(version.run_id)
-    thresholds = yaml.safe_load(Path("configs/thresholds.yaml").read_text())
-    validate_production(version, run, raw_md5, features_md5, thresholds)
+    validate_production(version, run, expected, load_thresholds(section=dataset.name))
     # Resolve alias sekali, lalu gunakan versi eksplisit saat mengunduh artefak.
-    model_uri = f"models:/pm25-xgboost/{version.version}"
+    model_uri = f"models:/{name}/{version.version}"
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as temporary:
@@ -53,18 +64,20 @@ def prepare(tracking_uri, output):
         if destination.exists():
             shutil.rmtree(destination)
         shutil.copytree(downloaded, destination)
-    X, _ = load_data("data/processed/features.csv")
-    request = {"dataframe_split": json.loads(X.tail(1).to_json(orient="split", index=False))}
+    columns = mlflow.models.get_model_info(str(destination)).signature.inputs.input_names()
+    _, test = split_test(frame, config["test_start"])
+    # Trafik uji memutar ulang periode yang tidak dipakai untuk melatih model.
+    test[["timestamp", *columns]].to_csv(output / "replay.csv", index=False)
+    rows = test.loc[example_rows(test, columns), columns].astype(float)
+    request = {"dataframe_split": json.loads(rows.to_json(orient="split", index=False))}
     (output / "request.json").write_text(json.dumps(request, indent=2) + "\n")
     reference = {
         "model_uri": model_uri,
-        "model_name": "pm25-xgboost",
+        "model_name": name,
         "model_version": str(version.version),
         "run_id": version.run_id,
-        "stage": version.current_stage,
-        "raw_md5": raw_md5,
-        "features_md5": features_md5,
-        "protocol": PROTOCOL,
+        "alias": ALIAS,
+        **expected,
     }
     (output / "model_reference.json").write_text(json.dumps(reference, indent=2) + "\n")
     print(json.dumps(reference, indent=2))

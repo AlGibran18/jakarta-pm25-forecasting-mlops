@@ -22,7 +22,14 @@ def total(client, name):
 def test_proxy_preserves_input_output_and_counts_batch_predictions(tmp_path):
     reference = tmp_path / "model_reference.json"
     reference.write_text(
-        json.dumps({"model_name": "pm25-xgboost", "model_version": "7", "run_id": "source-run"})
+        json.dumps(
+            {
+                "model_name": "pm25-openaq",
+                "model_version": "7",
+                "run_id": "source-run",
+                "data_source": "openaq_historical",
+            }
+        )
     )
     payload = {"dataframe_split": {"columns": ["hour"], "data": [[1], [2]]}}
 
@@ -41,6 +48,7 @@ def test_proxy_preserves_input_output_and_counts_batch_predictions(tmp_path):
         identity = list(sample(client, "model_serving_info"))[0]
         assert identity.labels["model_version"] == "7"
         assert identity.labels["run_id"] == "source-run"
+        assert identity.labels["data_source"] == "openaq_historical"
         assert total(client, "model_serving_process_memory_bytes") > 0
 
 

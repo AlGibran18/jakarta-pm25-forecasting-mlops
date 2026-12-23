@@ -1,7 +1,7 @@
 """Ambil tangkapan layar Grafana dan MLflow dari layanan Compose yang sedang berjalan.
 
-Dipakai oleh CI saat dijalankan manual dengan opsi `screenshots`. Data serving dan drift pada
-tangkapan layar berasal dari simulasi; run `pm25-openaq` berasal dari data stasiun nyata.
+Dipakai oleh CI saat dijalankan manual dengan opsi `screenshots`. Serving memutar ulang data uji
+stasiun; drift memakai laporan asli dari branch `live-state`, berupa estimasi Open-Meteo.
 """
 
 import argparse
@@ -22,11 +22,11 @@ def main():
     output = Path(args.output)
     output.mkdir(parents=True, exist_ok=True)
     client = MlflowClient(MLFLOW)
-    version = client.get_model_version_by_alias("pm25-openaq", "candidate")
+    version = client.get_model_version_by_alias("pm25-openaq", "production")
     experiment = client.get_run(version.run_id).info.experiment_id
     pages = {
-        "grafana-serving": (f"{GRAFANA}/d/pm25-serving?kiosk&from=now-5m&to=now", 1180),
-        "grafana-drift": (f"{GRAFANA}/d/pm25-drift?kiosk&from=now-5m&to=now", 860),
+        "grafana-serving": (f"{GRAFANA}/d/pm25-serving?kiosk&from=now-2m&to=now", 1280),
+        "grafana-drift": (f"{GRAFANA}/d/pm25-drift?kiosk&from=now-1m&to=now", 860),
         "mlflow-run": (f"{MLFLOW}/#/experiments/{experiment}/runs/{version.run_id}", 1100),
     }
     user = os.getenv("GRAFANA_ADMIN_USER", "admin")

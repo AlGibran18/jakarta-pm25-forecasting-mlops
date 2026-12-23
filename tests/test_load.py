@@ -77,10 +77,9 @@ def test_send_requires_predictions(server):
 @pytest.fixture
 def workload(monkeypatch, tmp_path):
     (tmp_path / "build/serving").mkdir(parents=True)
-    (tmp_path / "data/processed").mkdir(parents=True)
     request = {"dataframe_split": {"columns": ["hour", "pm2_5"]}}
     (tmp_path / "build/serving/request.json").write_text(json.dumps(request))
-    (tmp_path / "data/processed/features.csv").write_text("hour,pm2_5\n1.0,30\n2.0,40\n")
+    (tmp_path / "build/serving/replay.csv").write_text("hour,pm2_5\n1.0,30\n2.0,\n")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(load, "discover_replicas", lambda n: [("a", "url-a"), ("b", "url-b")])
     monkeypatch.setattr(
@@ -99,3 +98,10 @@ def test_load_fails_when_one_replica_fails(workload, monkeypatch):
     monkeypatch.setattr(load, "send", lambda url, payload: url != "url-b")
     with pytest.raises(SystemExit, match="replika gagal"):
         load.main()
+
+
+def test_missing_history_is_sent_as_null(workload, monkeypatch):
+    sent = []
+    monkeypatch.setattr(load, "send", lambda url, payload: sent.append(payload) or True)
+    load.main()
+    assert [p["dataframe_split"]["data"] for p in sent[:2]] == [[[1.0, 30.0]], [[2.0, None]]]

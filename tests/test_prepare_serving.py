@@ -2,46 +2,56 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from src.features.schema import PROTOCOL
 from src.models.prepare_serving import validate_production
+
+EXPECTED = {
+    "data_version_md5": "features",
+    "raw_data_version_md5": "raw",
+    "evaluation_protocol": "protokol",
+    "config_md5": "konfigurasi",
+    "data_source": "openaq_historical",
+}
+LIMITS = {"mae_max": 15, "mae_skill_min": 0.05}
 
 
 def candidate():
-    return NS(current_stage="Production"), NS(
+    tags = dict(EXPECTED)
+    return NS(tags={"config_md5": tags.pop("config_md5")}), NS(
         info=NS(status="FINISHED"),
-        data=NS(
-            tags={
-                "data_version_md5": "features",
-                "raw_data_version_md5": "raw",
-                "evaluation_protocol": PROTOCOL,
-            },
-            metrics={"mae": 2.0, "val_rmse": 3.0},
-        ),
+        data=NS(tags=tags, metrics={"mae": 9.0, "mae_skill": 0.1, "cv_mae": 10.0}),
     )
 
 
-def test_reject_staging_even_when_selected_by_production_alias():
+def test_reject_unfinished_run_even_when_selected_by_production_alias():
     version, run = candidate()
-    version.current_stage = "Staging"
-    with pytest.raises(ValueError, match="Production"):
-        validate_production(version, run, "raw", "features", {"mae_max": 15})
+    run.info.status = "FAILED"
+    with pytest.raises(ValueError, match="FINISHED"):
+        validate_production(version, run, EXPECTED, LIMITS)
 
 
-@pytest.mark.parametrize("tag", ["data_version_md5", "raw_data_version_md5", "evaluation_protocol"])
+@pytest.mark.parametrize("tag", EXPECTED)
 def test_reject_model_from_different_lineage(tag):
     version, run = candidate()
-    run.data.tags[tag] = "stale"
+    (version.tags if tag in version.tags else run.data.tags)[tag] = "stale"
     with pytest.raises(ValueError, match="Lineage"):
-        validate_production(version, run, "raw", "features", {"mae_max": 15})
+        validate_production(version, run, EXPECTED, LIMITS)
 
 
-def test_reject_model_that_fails_quality_gate():
+@pytest.mark.parametrize(("metric", "value"), [("mae", 20), ("mae_skill", 0.01)])
+def test_reject_model_that_fails_quality_gate(metric, value):
     version, run = candidate()
-    run.data.metrics["mae"] = 20
+    run.data.metrics[metric] = value
     with pytest.raises(ValueError, match="gerbang kualitas"):
-        validate_production(version, run, "raw", "features", {"mae_max": 15})
+        validate_production(version, run, EXPECTED, LIMITS)
+
+
+def test_reject_model_without_validation_score():
+    version, run = candidate()
+    del run.data.metrics["cv_mae"]
+    with pytest.raises(ValueError, match="MAE validasi"):
+        validate_production(version, run, EXPECTED, LIMITS)
 
 
 def test_accept_finished_production_with_current_lineage():
     version, run = candidate()
-    validate_production(version, run, "raw", "features", {"mae_max": 15})
+    validate_production(version, run, EXPECTED, LIMITS)

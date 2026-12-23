@@ -122,7 +122,7 @@ def main():
     health = request("http://127.0.0.1:3000/api/datasources/uid/prometheus/health", auth=True)
     assert health["status"] == "OK", health
     panels_checked = 0
-    for uid, count in (("pm25-serving", 10), ("pm25-drift", 8)):
+    for uid, count in (("pm25-serving", 11), ("pm25-drift", 8)):
         dashboard = request(f"http://127.0.0.1:3000/api/dashboards/uid/{uid}", auth=True)[
             "dashboard"
         ]

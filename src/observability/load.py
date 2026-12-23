@@ -1,4 +1,4 @@
-"""Kirim variasi fitur demo ke setiap replika untuk mengaktifkan grafik monitoring."""
+"""Putar ulang data uji stasiun ke setiap replika untuk mengaktifkan grafik monitoring."""
 
 import argparse
 import csv
@@ -55,10 +55,10 @@ def main():
     columns = json.loads(Path("build/serving/request.json").read_text())["dataframe_split"][
         "columns"
     ]
-    with Path("data/processed/features.csv").open() as stream:
+    with Path("build/serving/replay.csv").open() as stream:
         rows = list(csv.DictReader(stream))
     if not rows:
-        raise RuntimeError("Dataset fitur kosong")
+        raise RuntimeError("Data putar ulang kosong")
     counts = {name: {"success": 0, "failed": 0} for name, _ in replicas}
     pending, sent = {}, 0
     started = time.monotonic()
@@ -77,10 +77,8 @@ def main():
                     break
             name, url = replicas[sent % len(replicas)]
             row = rows[sent % len(rows)]
-            values = [
-                int(float(row[column])) if column == "hour" else float(row[column])
-                for column in columns
-            ]
+            # Fitur riwayat boleh kosong; model menerimanya sebagai nilai hilang.
+            values = [float(row[column]) if row[column] else None for column in columns]
             payload = {"dataframe_split": {"columns": columns, "data": [values]}}
             pending[pool.submit(send, url, payload)] = name
             sent += 1
