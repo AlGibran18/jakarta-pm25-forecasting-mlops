@@ -11,7 +11,10 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--tracking_uri", default=__import__("os").getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
+    p.add_argument(
+        "--tracking_uri",
+        default=__import__("os").getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"),
+    )
     p.add_argument("--model_name", default="pm25-xgboost")
     p.add_argument("--data_path", default="data/processed/features.csv")
     p.add_argument("--n_rows", type=int, default=3)
@@ -31,7 +34,7 @@ def main():
         info = model.metadata
         print(f"\n[{label}] {uri}")
         print(f"  run_id={info.run_id} | jumlah input={X_new.shape[1]}")
-        for i, (pr, tr) in enumerate(zip(preds, y_true), 1):
+        for i, (pr, tr) in enumerate(zip(preds, y_true, strict=True), 1):
             print(f"  baris {i}: prediksi PM2.5 (+3 jam) = {pr:.2f} | aktual = {tr:.2f}")
     print("\n[OK] Model Production berhasil dimuat dan dipakai untuk inferensi.")
 

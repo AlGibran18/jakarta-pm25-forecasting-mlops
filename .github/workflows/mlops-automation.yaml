@@ -15,6 +15,7 @@ on:
       - "docker/**"
       - "monitoring/**"
       - "prometheus.yml"
+      - "pyproject.toml"
       - ".github/workflows/mlops-automation.yaml"
   pull_request:
     branches: [main]
@@ -29,6 +30,7 @@ on:
       - "docker/**"
       - "monitoring/**"
       - "prometheus.yml"
+      - "pyproject.toml"
       - ".github/workflows/mlops-automation.yaml"
   workflow_dispatch:
 
@@ -41,9 +43,28 @@ env:
   RUN_NAME: ci-${{ github.run_number }}
 
 jobs:
+  # ---------------- Pemeriksaan kode: lint dan format ----------------
+  lint:
+    name: "0. Lint dan format (ruff)"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-lint.txt
+      - name: Pasang ruff
+        run: pip install -r requirements-lint.txt
+      - name: Periksa kode
+        run: ruff check .
+      - name: Periksa format
+        run: ruff format --check .
+
   # ---------------- Tahap 1: Automated Testing ----------------
   test:
     name: "1. Unit test (pytest)"
+    needs: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

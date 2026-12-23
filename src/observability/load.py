@@ -1,17 +1,20 @@
 """Kirim variasi fitur demo ke setiap replika untuk mengaktifkan grafik monitoring."""
+
 import argparse
-from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import csv
 import json
-from pathlib import Path
 import subprocess
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from pathlib import Path
 
 
 def discover_replicas(expected):
-    ids = subprocess.check_output(["docker", "compose", "--profile", "monitoring", "ps", "-q", "model-serving"], text=True).split()
+    ids = subprocess.check_output(
+        ["docker", "compose", "--profile", "monitoring", "ps", "-q", "model-serving"], text=True
+    ).split()
     if len(ids) != expected:
         raise RuntimeError(f"Diharapkan {expected} replika, ditemukan {len(ids)}")
     containers = json.loads(subprocess.check_output(["docker", "inspect", *ids], text=True))
@@ -25,8 +28,9 @@ def discover_replicas(expected):
 
 
 def send(url, payload):
-    request = urllib.request.Request(url + "/invocations", json.dumps(payload).encode(),
-                                     {"Content-Type": "application/json"})
+    request = urllib.request.Request(
+        url + "/invocations", json.dumps(payload).encode(), {"Content-Type": "application/json"}
+    )
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
         with opener.open(request, timeout=10) as response:
@@ -39,14 +43,18 @@ def send(url, payload):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--duration", type=float, default=180, help="Durasi pengiriman dalam detik")
-    parser.add_argument("--rps", type=float, default=6, help="Target total request/detik, bukan per replika")
+    parser.add_argument(
+        "--rps", type=float, default=6, help="Target total request/detik, bukan per replika"
+    )
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--replicas", type=int, default=3)
     args = parser.parse_args()
     if min(args.duration, args.rps, args.workers, args.replicas) <= 0:
         parser.error("Semua parameter harus lebih dari nol")
     replicas = discover_replicas(args.replicas)
-    columns = json.loads(Path("build/serving/request.json").read_text())["dataframe_split"]["columns"]
+    columns = json.loads(Path("build/serving/request.json").read_text())["dataframe_split"][
+        "columns"
+    ]
     with Path("data/processed/features.csv").open() as stream:
         rows = list(csv.DictReader(stream))
     if not rows:
@@ -69,14 +77,25 @@ def main():
                     break
             name, url = replicas[sent % len(replicas)]
             row = rows[sent % len(rows)]
-            values = [int(float(row[column])) if column == "hour" else float(row[column]) for column in columns]
+            values = [
+                int(float(row[column])) if column == "hour" else float(row[column])
+                for column in columns
+            ]
             payload = {"dataframe_split": {"columns": columns, "data": [values]}}
             pending[pool.submit(send, url, payload)] = name
             sent += 1
             time.sleep(max(0, started + sent / args.rps - time.monotonic()))
         collect(wait(pending)[0])
-    print(json.dumps({"elapsed_seconds": round(time.monotonic() - started, 2),
-                      "routing": "round-robin eksplisit ke port tiap replika", "replicas": counts}, indent=2))
+    print(
+        json.dumps(
+            {
+                "elapsed_seconds": round(time.monotonic() - started, 2),
+                "routing": "round-robin eksplisit ke port tiap replika",
+                "replicas": counts,
+            },
+            indent=2,
+        )
+    )
     if any(value["failed"] or not value["success"] for value in counts.values()):
         raise SystemExit("Ada replika gagal atau belum menerima request")
 

@@ -1,0 +1,22 @@
+[project]
+name = "jakarta-pm25-forecasting-mlops"
+version = "0.1.0"
+description = "Sistem MLOps end-to-end untuk prediksi PM2.5 Jakarta +3 jam ke depan."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { file = "LICENSE" }
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["build", "mlruns", "dvc_ci_store"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

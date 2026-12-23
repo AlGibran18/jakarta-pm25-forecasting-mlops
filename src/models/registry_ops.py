@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 import mlflow
 import yaml
 from mlflow import MlflowClient
+
 from src.models.train import get_dvc_md5
 
 warnings.filterwarnings("ignore", category=FutureWarning)
@@ -38,9 +39,11 @@ def cmd_list(client, args):
         m = run.data.metrics
         al = aliases_of(client, args.model_name, mv.version)
         aliases = ",".join(al) if al else "-"
-        print(f"{mv.version:<4}{mv.current_stage:<12}{aliases:<24}{run.info.run_name:<22}"
-              f"{m.get('rmse', float('nan')):>8.4f}{m.get('mae', float('nan')):>8.4f}"
-              f"{m.get('r2', float('nan')):>8.4f}")
+        print(
+            f"{mv.version:<4}{mv.current_stage:<12}{aliases:<24}{run.info.run_name:<22}"
+            f"{m.get('rmse', float('nan')):>8.4f}{m.get('mae', float('nan')):>8.4f}"
+            f"{m.get('r2', float('nan')):>8.4f}"
+        )
 
 
 def cmd_register(client, args):
@@ -50,33 +53,54 @@ def cmd_register(client, args):
     runs = client.search_runs(
         [exp.experiment_id],
         filter_string=f"attributes.run_name = '{args.run_name}'",
-        order_by=["attributes.start_time DESC"], max_results=1)
+        order_by=["attributes.start_time DESC"],
+        max_results=1,
+    )
     if not runs:
         raise SystemExit(f"Run '{args.run_name}' tidak ditemukan.")
     run = runs[0]
-    if (run.info.status != "FINISHED" or run.data.tags.get("evaluation_protocol") != "purged_temporal_v1"
-            or run.data.tags.get("data_version_md5") != get_dvc_md5("data/processed/features.csv.dvc")):
-        raise SystemExit("Hanya run FINISHED dengan evaluasi temporal diperbaiki yang boleh didaftarkan")
+    if (
+        run.info.status != "FINISHED"
+        or run.data.tags.get("evaluation_protocol") != "purged_temporal_v1"
+        or run.data.tags.get("data_version_md5") != get_dvc_md5("data/processed/features.csv.dvc")
+    ):
+        raise SystemExit(
+            "Hanya run FINISHED dengan evaluasi temporal diperbaiki yang boleh didaftarkan"
+        )
     mv = mlflow.register_model(f"runs:/{run.info.run_id}/model", args.model_name)
     client.set_model_version_tag(args.model_name, mv.version, "source_run_name", run.info.run_name)
-    client.set_model_version_tag(args.model_name, mv.version, "data_version_md5",
-                                 run.data.tags.get("data_version_md5", "unknown"))
-    client.set_model_version_tag(args.model_name, mv.version, "evaluation_protocol", "purged_temporal_v1")
-    client.update_model_version(args.model_name, mv.version,
-                                description=args.description or f"Dari run {run.info.run_name}")
+    client.set_model_version_tag(
+        args.model_name,
+        mv.version,
+        "data_version_md5",
+        run.data.tags.get("data_version_md5", "unknown"),
+    )
+    client.set_model_version_tag(
+        args.model_name, mv.version, "evaluation_protocol", "purged_temporal_v1"
+    )
+    client.update_model_version(
+        args.model_name, mv.version, description=args.description or f"Dari run {run.info.run_name}"
+    )
     print(f"[OK] {args.model_name} versi {mv.version} terdaftar dari run '{run.info.run_name}'.")
 
 
 def cmd_promote(client, args):
     versions = get_versions(client, args.model_name)
     if args.best:
-        versions = [mv for mv in versions if run_info(client, mv).data.tags.get("evaluation_protocol") == "purged_temporal_v1"
-                    and run_info(client, mv).data.tags.get("data_version_md5") == get_dvc_md5("data/processed/features.csv.dvc")
-                    and math.isfinite(run_info(client, mv).data.metrics.get("val_rmse", float("inf")))]
+        versions = [
+            mv
+            for mv in versions
+            if run_info(client, mv).data.tags.get("evaluation_protocol") == "purged_temporal_v1"
+            and run_info(client, mv).data.tags.get("data_version_md5")
+            == get_dvc_md5("data/processed/features.csv.dvc")
+            and math.isfinite(run_info(client, mv).data.metrics.get("val_rmse", float("inf")))
+        ]
         if not versions:
             raise SystemExit("Tidak ada versi dengan validation RMSE dan protokol yang valid")
+
         def rmse(mv):
             return run_info(client, mv).data.metrics.get("val_rmse", float("inf"))
+
         target = min(versions, key=rmse)
         version = target.version
         print(f"[INFO] Versi dengan validation RMSE terendah: v{version}")
@@ -86,10 +110,15 @@ def cmd_promote(client, args):
     selected = client.get_model_version(args.model_name, version)
     selected_run = run_info(client, selected)
     if args.stage in ("Staging", "Production"):
-        if (selected_run.info.status != "FINISHED" or selected_run.data.tags.get("evaluation_protocol") != "purged_temporal_v1"
-                or selected_run.data.tags.get("data_version_md5") != get_dvc_md5("data/processed/features.csv.dvc")):
+        if (
+            selected_run.info.status != "FINISHED"
+            or selected_run.data.tags.get("evaluation_protocol") != "purged_temporal_v1"
+            or selected_run.data.tags.get("data_version_md5")
+            != get_dvc_md5("data/processed/features.csv.dvc")
+        ):
             raise SystemExit("Promosi ditolak: run/protokol evaluasi tidak valid")
         from src.models.evaluate_model import check_thresholds
+
         with open("configs/thresholds.yaml") as f:
             violations = check_thresholds(selected_run.data.metrics, yaml.safe_load(f))
         if violations:
@@ -97,8 +126,11 @@ def cmd_promote(client, args):
     stage = args.stage
     # Hanya satu versi aktif per stage Production/Staging: versi lama diarsipkan.
     client.transition_model_version_stage(
-        args.model_name, version, stage,
-        archive_existing_versions=(stage in ("Staging", "Production")))
+        args.model_name,
+        version,
+        stage,
+        archive_existing_versions=(stage in ("Staging", "Production")),
+    )
     if stage in STAGE_ALIAS:
         client.set_registered_model_alias(args.model_name, STAGE_ALIAS[stage], version)
     if stage == "Production":
@@ -140,7 +172,10 @@ def cmd_export(client, args):
 
 def main():
     p = argparse.ArgumentParser(description="Operasi MLflow Model Registry")
-    p.add_argument("--tracking_uri", default=__import__("os").getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
+    p.add_argument(
+        "--tracking_uri",
+        default=__import__("os").getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"),
+    )
     p.add_argument("--experiment_name", default="PM25-Jakarta-XGBoost-Corrected")
     p.add_argument("--model_name", default="pm25-xgboost")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -160,7 +195,9 @@ def main():
     args = p.parse_args()
     mlflow.set_tracking_uri(args.tracking_uri)
     client = MlflowClient()
-    {"list": cmd_list, "register": cmd_register, "promote": cmd_promote, "export": cmd_export}[args.cmd](client, args)
+    {"list": cmd_list, "register": cmd_register, "promote": cmd_promote, "export": cmd_export}[
+        args.cmd
+    ](client, args)
 
 
 if __name__ == "__main__":
