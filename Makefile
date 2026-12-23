@@ -1,0 +1,38 @@
+# Perintah umum proyek. Jalankan `make help` untuk daftar target.
+.DEFAULT_GOAL := help
+PYTHON ?= python
+RUN_NAME ?= local-$(shell date +%Y%m%d-%H%M%S)
+DVC_FILES = data/raw/air_quality_raw.csv.dvc data/processed/features.csv.dvc
+
+.PHONY: help install lint format test check data train up down
+
+help:  ## Tampilkan daftar target
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+
+install:  ## Pasang seluruh dependensi pengembangan
+	$(PYTHON) -m pip install -r requirements-dev.txt
+
+lint:  ## Periksa gaya dan kesalahan kode (ruff), tanpa mengubah file
+	$(PYTHON) -m ruff check .
+	$(PYTHON) -m ruff format --check .
+
+format:  ## Rapikan kode dan urutkan import secara otomatis
+	$(PYTHON) -m ruff check --fix .
+	$(PYTHON) -m ruff format .
+
+test:  ## Jalankan pytest (memerlukan data DVC, lihat `make data`)
+	$(PYTHON) -m pytest
+
+check: lint test  ## Lint lalu tes, sama seperti yang dijalankan CI
+
+data:  ## Tarik dataset dari remote DVC untuk CI (dvc_ci_store)
+	dvc pull -r ci_remote $(DVC_FILES)
+
+train:  ## Latih model dan catat ke MLflow (RUN_NAME dapat diubah)
+	$(PYTHON) -m src.models.train --run_name "$(RUN_NAME)"
+
+up:  ## Jalankan layanan inti dengan Docker Compose
+	docker compose up -d --build --wait
+
+down:  ## Hentikan layanan Docker Compose
+	docker compose down

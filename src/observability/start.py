@@ -1,10 +1,11 @@
 """Supervisor server MLflow internal dan gateway metrik dalam satu replika."""
+
 import os
-from pathlib import Path
 import signal
 import subprocess
 import sys
 import threading
+from pathlib import Path
 
 
 def main():
@@ -12,16 +13,47 @@ def main():
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, lambda *_: stopped.set())
     env = dict(os.environ, MODEL_SERVING_ROOT_PID=str(os.getpid()))
-    backend = subprocess.Popen([
-        sys.executable, "-m", "mlflow", "models", "serve", "--model-uri", "/opt/ml/model",
-        "--env-manager", "local", "--host", "127.0.0.1", "--port", "8000", "--workers", "1"], env=env)
-    gateway = subprocess.Popen([
-        sys.executable, "-m", "uvicorn", "gateway:app", "--app-dir", str(Path(__file__).parent),
-        "--host", "0.0.0.0", "--port", "8080", "--workers", "1"], env=env)
+    backend = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "mlflow",
+            "models",
+            "serve",
+            "--model-uri",
+            "/opt/ml/model",
+            "--env-manager",
+            "local",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "8000",
+            "--workers",
+            "1",
+        ],
+        env=env,
+    )
+    gateway = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "gateway:app",
+            "--app-dir",
+            str(Path(__file__).parent),
+            "--host",
+            "0.0.0.0",
+            "--port",
+            "8080",
+            "--workers",
+            "1",
+        ],
+        env=env,
+    )
     children = [backend, gateway]
     exit_code = 0
     try:
-        while not stopped.wait(.2):
+        while not stopped.wait(0.2):
             if any(child.poll() is not None for child in children):
                 exit_code = 1
                 break
