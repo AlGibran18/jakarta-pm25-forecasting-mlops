@@ -1,4 +1,5 @@
 """Fitur per jam, hanya memakai informasi saat ini/masa lalu."""
+
 import argparse
 from pathlib import Path
 
@@ -34,14 +35,14 @@ def build_features(raw):
     df["source"] = source
     df["timestamp_wib"] = df.index.tz_convert("Asia/Jakarta")
     df["hour"] = df["timestamp_wib"].dt.hour
-    df["hour_sin"] = np.sin(2*np.pi*df["hour"]/24)
-    df["hour_cos"] = np.cos(2*np.pi*df["hour"]/24)
+    df["hour_sin"] = np.sin(2 * np.pi * df["hour"] / 24)
+    df["hour_cos"] = np.cos(2 * np.pi * df["hour"] / 24)
     for col in POLLUTANTS:
         for lag in LAGS:
             df[f"{col}_lag_{lag}"] = df[col].shift(lag)
     df[TARGET_COL] = target
     df["target_timestamp"] = df.index + pd.Timedelta(hours=HORIZON)
-    return df.dropna(subset=FEATURE_COLUMNS+[TARGET_COL]).reset_index()
+    return df.dropna(subset=FEATURE_COLUMNS + [TARGET_COL]).reset_index()
 
 
 def main():
