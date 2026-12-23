@@ -42,6 +42,10 @@ Rata-rata PM2.5 pada jendela ini 50,3 µg/m³, dibanding 38,4 pada musim yang sa
 
 Targetnya estimasi Open-Meteo. MAE 9,31 kebetulan sama dengan MAE model stasiun, tetapi keduanya **tidak sebanding**.
 
+### Putaran kedua
+
+Dijalankan 14 menit kemudian dari `main` untuk memeriksa aturan promosi, jadi datanya hampir sama. Drift masih besar sehingga penantang dilatih, tetapi **ditolak**: MAE 9,283 dibanding 9,293, perbaikan 0,1% dari syarat lebih dari 5%. Versi 1 tetap aktif.
+
 ## Selisih terhadap stasiun
 
 Diukur pada 4.055 jam yang tersedia di kedua sumber, Agustus 2022 – April 2025.

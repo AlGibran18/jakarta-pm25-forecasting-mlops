@@ -122,7 +122,7 @@ Buka API di <http://localhost:18000/docs> dan MLflow di <http://localhost:5000>.
 
 ## Kualitas rekayasa
 
-Lebih dari 130 tes dengan cakupan minimal 80%, pengecekan tipe pada modul inti, dan pemindaian kerentanan image berjalan di CI. Salah satu tes melatih ulang model data nyata dan mencocokkan hasilnya dengan angka yang dipublikasikan.
+Lebih dari 150 tes dengan cakupan minimal 80%, pengecekan tipe pada modul inti, dan pemindaian kerentanan image berjalan di CI. Salah satu tes melatih ulang model data nyata dan mencocokkan hasilnya dengan angka yang dipublikasikan.
 
 ## Dokumentasi
 
