@@ -21,7 +21,7 @@ openaq_historical:   # PM2.5 terukur, stasiun US Diplomatic Post: Jakarta Centra
   pollutants: [pm2_5]
   max_valid: 985
   negative: missing
-  versioned: false
+  versioned: true
 
 owm_live:            # Estimasi OpenWeatherMap untuk satu koordinat, bukan pengukuran stasiun.
   source: owm_live

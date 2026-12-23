@@ -157,7 +157,9 @@ Tahapan pipeline:
 | `openaq_historical` | Pengukuran per jam stasiun US Diplomatic Post: Jakarta Central (lokasi OpenAQ 8637), Nov 2016 – Apr 2025 | PM2.5 | Pelatihan dan evaluasi model data nyata |
 | `owm_live` | Estimasi OpenWeatherMap untuk satu koordinat, bukan pengukuran stasiun | Lima polutan | Data terbaru dan pemantauan drift |
 
-Riwayat OpenAQ diunduh dari arsip publik tanpa API key:
+**Atribusi:** data PM2.5 berasal dari U.S. Department of State dan U.S. EPA AirNow, diakses melalui [OpenAQ](https://openaq.org). Data bersifat *preliminary* dan tidak boleh menjadi dasar kebijakan atau peringatan kesehatan. Lisensi MIT repo ini tidak mencakup data tersebut. Lihat [sumber, ketentuan, dan kualitas data](docs/data_sources.md).
+
+Dataset sudah diversikan dengan DVC (`make data`). Untuk mengunduh ulang dari arsip publik, tanpa API key:
 
 ```bash
 python -m src.data.ingest_openaq
