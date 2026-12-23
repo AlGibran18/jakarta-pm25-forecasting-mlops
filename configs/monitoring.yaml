@@ -1,6 +1,6 @@
-# Jalur hidup OpenWeatherMap: drift, pelatihan ulang, dan promosi model.
-# Target model ini adalah ESTIMASI OpenWeatherMap, bukan pengukuran stasiun.
-dataset: owm_live
+# Jalur hidup Open-Meteo: drift, pelatihan ulang, dan promosi model.
+# Target model ini adalah ESTIMASI Open-Meteo (CAMS), bukan pengukuran stasiun.
+dataset: openmeteo_live
 history_days: 760       # riwayat yang ditarik ulang dari API setiap kali jalan
 evaluation_days: 30     # jendela terbaru untuk drift dan perbandingan model
 

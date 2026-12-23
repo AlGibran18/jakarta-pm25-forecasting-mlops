@@ -22,7 +22,7 @@
       "id": 1,
       "type": "stat",
       "title": "Sumber data",
-      "description": "Label sumber: owm_live adalah estimasi, simulation hanya demo.",
+      "description": "Label sumber: openmeteo_live adalah estimasi, simulation hanya demo.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"

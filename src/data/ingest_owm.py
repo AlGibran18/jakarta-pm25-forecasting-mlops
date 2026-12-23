@@ -1,6 +1,7 @@
 """Tarik riwayat polusi udara OpenWeatherMap untuk satu koordinat.
 
-Nilainya adalah estimasi model OpenWeatherMap, bukan pengukuran stasiun.
+Nilainya adalah estimasi model OpenWeatherMap, bukan pengukuran stasiun. Jalur hidup memakai
+Open-Meteo karena API ini hanya menjawab riwayat sekitar 3 hari terakhir (Desember 2026).
 """
 
 import argparse
@@ -14,14 +15,13 @@ import requests
 from dotenv import load_dotenv
 
 from src.data.datasets import get_dataset
+from src.data.http import TIMEOUT, get_json
 from src.features.schema import POLLUTANTS
 
 HISTORY_URL = "https://api.openweathermap.org/data/2.5/air_pollution/history"
 # Koordinat stasiun OpenAQ, agar kedua sumber dapat dibandingkan pada lokasi yang sama.
 LATITUDE, LONGITUDE = -6.182536, 106.834236
 CHUNK = timedelta(days=30)
-TIMEOUT = (10, 45)  # detik: koneksi, jawaban
-RETRY_DELAYS = (2, 5, 15)
 
 
 def request_chunk(api_key, start, end):
@@ -32,21 +32,8 @@ def request_chunk(api_key, start, end):
         "end": int(end.timestamp()),
         "appid": api_key,
     }
-    for attempt, delay in enumerate([*RETRY_DELAYS, None], 1):
-        try:
-            response = requests.get(HISTORY_URL, params=params, timeout=TIMEOUT)
-            if response.status_code == 200:
-                return response.json().get("list", [])
-            problem = f"HTTP {response.status_code}"
-            temporary = response.status_code == 429 or response.status_code >= 500
-        except requests.RequestException as error:
-            # Hanya jenis galatnya: pesan asli memuat URL beserta API key.
-            problem, temporary = type(error).__name__, True
-        if not temporary or delay is None:
-            raise RuntimeError(
-                f"OpenWeatherMap gagal pada {start:%Y-%m-%d} setelah {attempt} percobaan: {problem}"
-            )
-        time.sleep(delay)
+    label = f"OpenWeatherMap pada {start:%Y-%m-%d}"
+    return get_json(HISTORY_URL, params, label).get("list", [])
 
 
 def parse_records(records):

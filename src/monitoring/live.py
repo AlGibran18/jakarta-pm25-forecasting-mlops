@@ -21,6 +21,7 @@ from src.monitoring.drift import drift_report, seasonal_reference
 from src.monitoring.store import ModelStore, decide_promotion
 
 SOURCE_NOTES = {
+    "openmeteo_live": "Target model adalah estimasi Open-Meteo (CAMS), bukan pengukuran stasiun.",
     "owm_live": "Target model adalah estimasi OpenWeatherMap, bukan pengukuran stasiun.",
     "simulation": "DATA SIMULASI: hanya memeriksa alur, bukan hasil kualitas udara.",
 }
@@ -77,6 +78,11 @@ def run(raw, state_dir, config, now, force=False):
     champion = None
     if active is not None:
         metadata, model = active
+        if metadata["source"] != dataset.source:
+            raise ValueError(
+                f"Model aktif berasal dari '{metadata['source']}', bukan '{dataset.source}'; "
+                "pakai folder status yang terpisah"
+            )
         if metadata["columns"] != columns:
             raise ValueError("Kolom fitur model aktif berbeda dari kode saat ini")
         champion = {"version": metadata["version"], "metrics": score(model, columns, window)}

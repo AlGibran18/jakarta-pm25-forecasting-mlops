@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 from prometheus_client.parser import text_string_to_metric_families
 
-from src.data import ingest_owm
+from src.data import ingest_openmeteo, ingest_owm
 from src.data.ingest_data import generate_simulation
 from src.features.schema import POLLUTANTS
 from src.monitoring.exporter import render
@@ -136,6 +136,14 @@ def test_drift_triggers_retraining(simulated, tmp_path):
     assert report["decision"] is not None
 
 
+def test_active_model_from_another_source_is_refused(simulated, tmp_path):
+    config, raw = simulated
+    run(raw, tmp_path, config, NOW)
+    live = raw.assign(source="openmeteo_live")
+    with pytest.raises(ValueError, match="folder status yang terpisah"):
+        run(live, tmp_path, {**config, "dataset": "openmeteo_live"}, NOW)
+
+
 def test_exporter_without_report(tmp_path):
     assert "pm25_live_report_available 0" in render(tmp_path / "tidak_ada.json")
 
@@ -206,3 +214,29 @@ def test_owm_check_reports_each_case_without_key(owm, capsys):
     results = ingest_owm.check_api(KEY, pd.Timestamp("2026-01-01", tz="UTC"))
     assert list(results.values())[:3] == ["HTTP 401", "HTTP 200, 1 baris", "ReadTimeout"]
     assert KEY not in capsys.readouterr().out
+
+
+def openmeteo_answer(hours, start="2026-01-01"):
+    times = pd.date_range(start, periods=hours, freq="h").strftime("%Y-%m-%dT%H:%M").tolist()
+    values = [None, *range(1, hours)]
+    return {"hourly": {"time": times, **dict.fromkeys(ingest_openmeteo.VARIABLES.values(), values)}}
+
+
+def test_openmeteo_drops_forecast_hours_and_keeps_gaps(monkeypatch):
+    monkeypatch.setattr(ingest_openmeteo, "get_json", lambda *a: openmeteo_answer(24))
+    start = pd.Timestamp("2026-01-01", tz="UTC")
+    df = ingest_openmeteo.fetch_history(start, start + pd.Timedelta(hours=10))
+    assert len(df) == 11 and df["timestamp"].max() == start + pd.Timedelta(hours=10)
+    assert df[POLLUTANTS].iloc[0].isna().all() and df["co"].iloc[10] == 10
+    assert set(df["source"]) == {"openmeteo_live"}
+
+
+def test_openmeteo_rejects_incomplete_or_empty_answers(monkeypatch):
+    start = pd.Timestamp("2026-01-01", tz="UTC")
+    answer = openmeteo_answer(1)
+    monkeypatch.setattr(ingest_openmeteo, "get_json", lambda *a: answer)
+    with pytest.raises(ValueError, match="tidak mengembalikan data"):
+        ingest_openmeteo.fetch_history(start, start)
+    del answer["hourly"]["carbon_monoxide"]
+    with pytest.raises(ValueError, match="polutan wajib"):
+        ingest_openmeteo.fetch_history(start, start)
