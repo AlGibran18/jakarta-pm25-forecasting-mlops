@@ -1,0 +1,21 @@
+# Dihasilkan oleh `python -m src.models.tune`; hanya memakai lipatan validasi.
+feature_set: history
+params:
+  n_estimators: 450
+  learning_rate: 0.019587
+  max_depth: 5
+  min_child_weight: 8.89656
+  subsample: 0.519366
+  colsample_bytree: 0.992214
+  reg_lambda: 14.013553
+selection:
+  features_md5: 77db037a74cae3051fd2037b20000ba6
+  raw_md5: a99fcd00488c403277f6b25104c8e5a7
+  n_trials: 40
+  initial_cv_mae:
+    base: 10.6924
+    history: 10.315
+  cv_mae:
+    model: 10.2684
+    persistence: 12.5491
+    hourly_mean: 15.8916
