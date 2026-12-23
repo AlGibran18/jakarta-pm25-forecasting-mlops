@@ -39,10 +39,11 @@ Prinsip kerja yang diminta pemilik:
 | --- | --- | --- |
 | 1 | Kerapian repo: ruff, `pyproject.toml`, Makefile, lint di CI, perbaikan nama repo | Selesai, di-merge lewat PR #17 |
 | 2 | Data nyata (gabungan) | Selesai, di-merge lewat PR #18. Dataset OpenAQ PM2.5 terversi; lihat `docs/data_sources.md`. Model nyata hanya memakai PM2.5 dan waktu. OpenWeatherMap disimpan terpisah dan belum diuji dengan kunci sungguhan |
-| 3 | Model yang jujur | Selesai, di-merge lewat PR #19. Model `pm25-openaq`; lihat `docs/model_card.md`. Data uji mulai 2022 tidak boleh dipakai untuk memilih model. API belum memakainya |
+| 3 | Model yang jujur | Selesai, di-merge lewat PR #19. Model `pm25-openaq`; lihat `docs/model_card.md`. Data uji mulai 2022 tidak boleh dipakai untuk memilih model. Dilayani API sejak tahap 7 |
 | 4 | Drift dan retraining | Selesai. Kode di PR #20; data asli dari Open-Meteo berjalan sejak 23 Desember 2026 |
 | 5 | Kualitas rekayasa | Selesai, di-merge lewat PR #21. Tanpa Dependabot atas keputusan pemilik; rilis `v0.5.0` diterbitkan pemilik |
 | 6 | Presentasi portofolio | Selesai, PR #22, rilis v0.5.0 |
+| 7 | API melayani model data nyata | Branch `feat/serve-real-model`. `/forecast` memakai `pm25-openaq`; replika dan Grafana masih model demo |
 
 Cara memeriksa tahap 1: `git log --oneline -5`, `ls Makefile pyproject.toml requirements-lint.txt`, lalu `make check` setelah `make install` dan `make data`.
 

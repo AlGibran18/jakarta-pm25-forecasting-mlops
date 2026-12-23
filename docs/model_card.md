@@ -10,7 +10,7 @@
 | Model | XGBoost regresi, `reg:absoluteerror` |
 | Interval | XGBoost kuantil 5% dan 95%, dikalibrasi secara konformal (CQR) untuk target cakupan 90% |
 | Data | Stasiun US Diplomatic Post: Jakarta Central, lihat [sumber dan atribusi](data_sources.md) |
-| Status | `candidate` di Model Registry, **belum melayani API**. API demo masih memakai model simulasi `pm25-xgboost` |
+| Status | `production` di Model Registry, melayani `POST /forecast`. Model yang dilayani sama dengan yang dinilai di bawah; tidak dilatih ulang dengan data uji |
 
 ## Hasil pada data uji
 
@@ -65,6 +65,14 @@ Model harus memenuhi MAE maksimal 15 µg/m³ (LK-01) **dan** MAE minimal 5% lebi
 - Tidak memakai data cuaca, kebakaran, atau lalu lintas.
 - Data 2023–2024 sangat berlubang, sehingga evaluasi condong ke periode saat alat beroperasi.
 - Model belum diuji dengan masukan Open-Meteo. Estimasi itu rata-rata 20 µg/m³ lebih tinggi daripada stasiun ini dengan korelasi 0,31, jadi tidak bisa menggantikan pengukuran. Lihat [perbandingannya](live_pipeline.md#selisih-terhadap-stasiun).
+
+## Masukan lewat API
+
+`/forecast` menerima pembacaan PM2.5 per jam dari stasiun ini dan menghitung fiturnya dengan kode pelatihan. Tes otomatis membandingkan 150 baris data uji: hasil API sama dengan hasil evaluasi.
+
+- Kirim 25 jam terakhir agar semua fitur riwayat terisi.
+- Ditolak bila ada nilai negatif, nilai 985 atau lebih, jam ganda, celah lebih dari 2 jam pada 6 jam terakhir, atau kurang dari 12 pembacaan dalam 24 jam.
+- API tidak dapat mengetahui asal pembacaan. Data dari alat, lokasi, atau estimasi lain belum pernah diuji.
 
 ## Penggunaan
 

@@ -2,6 +2,26 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan nomor versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.7.0] - 2026-12-23
+
+API kini melayani model yang dilatih dari data stasiun nyata.
+
+### Ditambahkan
+
+- `POST /forecast`: prediksi PM2.5 tiga jam ke depan dengan interval 90% dari pembacaan stasiun per jam. Fitur dihitung dengan kode pelatihan, dan tes memastikan hasilnya sama dengan evaluasi.
+- Opsi `--promote` pada `src.models.train_openaq`. Hanya model yang lolos gerbang kualitas yang melayani API.
+- Contoh permintaan di [samples/forecast_request.json](samples/forecast_request.json).
+
+### Diubah
+
+- `/health` menampilkan model demo dan model stasiun beserta sumber datanya.
+- Jawaban `/predict` memuat `data_source: simulation`.
+
+### Batasan yang diketahui
+
+- Data stasiun berhenti April 2025, jadi pembacaan terbaru harus dikirim pengguna.
+- Tiga replika serving, Grafana, dan `/predict` masih memakai model demo dari **data simulasi**.
+
 ## [0.6.0] - 2026-12-23
 
 Pemantauan drift dan pelatihan ulang kini berjalan dengan data asli.
@@ -53,5 +73,6 @@ Rilis bertag pertama. Merangkum pengembangan sejak versi tugas kuliah.
 - API masih melayani model demo yang dilatih dari **data simulasi**.
 - Jalur hidup belum pernah dijalankan dengan data OpenWeatherMap sungguhan.
 
+[0.7.0]: https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/releases/tag/v0.7.0
 [0.6.0]: https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/releases/tag/v0.6.0
 [0.5.0]: https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/releases/tag/v0.5.0

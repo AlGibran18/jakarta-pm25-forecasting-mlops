@@ -6,11 +6,13 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import mlflow
+import pandas as pd
 import pytest
 import yaml
 from mlflow import MlflowClient
 
 from src.api import app as serving
+from src.features.preprocess import clean_observations
 from src.models import (
     evaluate_model,
     inference_check,
@@ -20,6 +22,8 @@ from src.models import (
     train,
     train_openaq,
 )
+from src.models.backtest import split_test
+from src.models.openaq import predict_interval, predict_point
 
 EXPERIMENT = "PM25-Jakarta-XGBoost-Corrected"
 MODEL = "pm25-xgboost"
@@ -182,20 +186,68 @@ def test_register_best_writes_metadata(store, tmp_path):
     assert "`besar`" in output.read_text() and "`simulation`" in output.read_text()
 
 
-def test_real_model_reproduces_published_report(store, tmp_path, monkeypatch):
-    """Angka pada model card harus dapat dihasilkan ulang dari kode dan data terversi."""
-    monkeypatch.setenv("MLFLOW_TRACKING_URI", store.uri)
+@pytest.fixture(scope="module")
+def station(store):
+    """Model stasiun dilatih sekali lalu dipromosikan, seperti saat API pertama kali menyala."""
     config = train_openaq.load_config()
-    if store.client.get_experiment_by_name(config["experiment"]) is None:
-        location = (store.root / "openaq").as_uri()
-        store.client.create_experiment(config["experiment"], artifact_location=location)
-    output = tmp_path / "report.json"
-    call(train_openaq, "--report", output, "--register")
-    result, published = (
-        json.loads(Path(path).read_text()) for path in (output, train_openaq.REPORT_FILE)
-    )
+    report = store.root / "report.json"
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("MLFLOW_TRACKING_URI", store.uri)
+        call(train_openaq, "--report", report, "--promote")
+    return SimpleNamespace(name=config["model_name"], report=json.loads(report.read_text()))
+
+
+def test_real_model_reproduces_published_report(station):
+    """Angka pada model card harus dapat dihasilkan ulang dari kode dan data terversi."""
+    published = json.loads(Path(train_openaq.REPORT_FILE).read_text())
     for name in ("model", "persistence", "hourly_mean"):
-        actual = result["test"]["overall"]["metrics"][name]
+        actual = station.report["test"]["overall"]["metrics"][name]
         assert actual == pytest.approx(published["test"]["overall"]["metrics"][name], abs=0.02)
-    assert result["gate"]["passed"]
-    assert store.client.get_model_version_by_alias(config["model_name"], "candidate")
+    assert station.report["gate"]["passed"]
+
+
+def test_api_forecast_equals_evaluated_prediction(store, station, monkeypatch):
+    """Pembacaan mentah lewat API harus memberi angka yang sama dengan evaluasi data uji."""
+    monkeypatch.setattr(serving, "TRACKING_URI", store.uri)
+    monkeypatch.setattr(
+        serving.subprocess, "run", lambda *a, **k: pytest.fail("model tidak perlu dilatih ulang")
+    )
+    name, forecaster = serving.initialize_station()
+    assert name == station.name
+
+    config = train_openaq.load_config()
+    frame, dataset = train_openaq.load_experiment_frame(config["dataset"])
+    _, test = split_test(frame, config["test_start"])
+    observations = clean_observations(pd.read_csv(dataset.raw), dataset)[0].dropna()
+    columns = forecaster.point.get_booster().feature_names
+    # Baris terisi: jam terakhir terukur dan riwayat cukup, seperti syarat API.
+    usable = test[
+        test["timestamp"].isin(observations["timestamp"]) & test["pm2_5_mean_24h"].notna()
+    ]
+    rows = usable.sample(150, random_state=0)
+    point = predict_point(forecaster.point, rows[columns])
+    low, high = predict_interval(forecaster.interval, rows[columns], forecaster.margin)
+    for i, latest in enumerate(rows["timestamp"]):
+        age = latest - observations["timestamp"]
+        recent = observations[(age >= pd.Timedelta(0)) & (age <= pd.Timedelta(hours=24))]
+        result = forecaster.forecast(recent[["timestamp", "pm2_5"]])
+        assert result["pm2_5"] == pytest.approx(point[i], abs=1e-4)
+        assert result["interval_90"] == pytest.approx([low[i], high[i]], abs=1e-4)
+
+
+def test_candidate_does_not_replace_the_served_model(store, station):
+    served = store.client.get_model_version_by_alias(station.name, "production")
+    train_openaq.register(station.name, served.run_id, {"interval_margin": 1.0}, "candidate")
+    candidate = store.client.get_model_version_by_alias(station.name, "candidate")
+    assert candidate.version != served.version and candidate.tags["interval_margin"] == "1.0"
+    after = store.client.get_model_version_by_alias(station.name, "production")
+    assert after.version == served.version
+
+
+def test_api_retrains_station_model_when_config_changes(store, station, monkeypatch):
+    commands = []
+    monkeypatch.setattr(serving, "TRACKING_URI", store.uri)
+    monkeypatch.setattr(serving, "config_md5", lambda: "konfigurasi-lain")
+    monkeypatch.setattr(serving.subprocess, "run", lambda cmd, **k: commands.append(cmd))
+    serving.initialize_station()
+    assert "src.models.train_openaq" in commands[0] and "--promote" in commands[0]

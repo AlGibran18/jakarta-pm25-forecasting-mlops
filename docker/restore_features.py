@@ -6,7 +6,14 @@ from pathlib import Path
 
 import yaml
 
-for pointer in [Path("data/raw/air_quality_raw.csv.dvc"), Path("data/processed/features.csv.dvc")]:
+POINTERS = [
+    "data/raw/air_quality_raw.csv.dvc",
+    "data/processed/features.csv.dvc",
+    "data/raw/openaq_jakarta_central.csv.dvc",
+    "data/processed/features_openaq.csv.dvc",
+]
+
+for pointer in map(Path, POINTERS):
     metadata = yaml.safe_load(pointer.read_text())["outs"][0]
     checksum = metadata["md5"]
     source = Path("dvc_ci_store/files/md5") / checksum[:2] / checksum[2:]
