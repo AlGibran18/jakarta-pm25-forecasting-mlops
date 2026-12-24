@@ -52,3 +52,33 @@ python -m src.features.preprocess --dataset openaq_historical
 ```
 
 Selama arsip OpenAQ tidak berubah, hasilnya identik dengan MD5 pada pointer DVC.
+
+## Data cuaca: ERA5 lewat Open-Meteo
+
+Dipakai hanya untuk menguji apakah cuaca membantu memperingatkan lonjakan. Model yang dilayani saat ini tidak memakainya.
+
+| Hal | Keterangan |
+| --- | --- |
+| Sumber | Analisis ulang ERA5 dari ECMWF/Copernicus, lewat [Historical Weather API Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api) dengan `models=era5` |
+| Lokasi | Titik grid terdekat dari stasiun Jakarta Central; grid sekitar 25 km |
+| Cakupan | 8 November 2016 – 9 April 2025 (UTC), 73.800 jam |
+| Tanggal unduh | 24 Desember 2026 |
+| Berkas | `data/raw/weather_era5.csv`, dilacak DVC. Aturannya di [configs/weather.yaml](../configs/weather.yaml) |
+| Lisensi | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). API gratisnya hanya untuk pemakaian nonkomersial, kurang dari 10.000 panggilan per hari |
+
+[Weather data by Open-Meteo.com](https://open-meteo.com/). Perubahan: nilai tidak diubah, kolom `source` ditambahkan, lalu data diturunkan menjadi fitur.
+
+| Variabel | Satuan | Arti waktu pada jam `t` | Jam kosong |
+| --- | --- | --- | ---: |
+| Kecepatan dan arah angin (10 m) | km/jam, ° | Sesaat | 0 |
+| Curah hujan | mm | Jumlah selama satu jam sebelum `t` | 0 |
+| Suhu dan kelembapan (2 m) | °C, % | Sesaat | 0 |
+| Tekanan permukaan | hPa | Sesaat | 0 |
+| Tinggi lapisan batas | m | Tidak dijelaskan di dokumentasi; diperlakukan sebagai sesaat | 4.368 |
+
+- Tinggi lapisan batas kosong pada 1 Januari – 30 Juni 2024. Nilainya dibiarkan kosong. Periode validasi 2019–2021 lengkap.
+- Fitur hanya memakai cuaca pada jam `t` atau sebelumnya, dan tes otomatis membuktikannya. Waktu PM2.5 menandai akhir jam pengukuran, jadi keduanya sejajar.
+- **Bukan pengukuran di stasiun.** Satu sel grid mencakup wilayah luas, termasuk laut di utara Jakarta.
+- **Tidak tersedia seketika.** ERA5 terlambat sekitar 5 hari dan disusun dengan pengamatan yang datang kemudian. Hasil eksperimen dengan data ini adalah batas atas, bukan kinerja pemakaian langsung.
+
+Unduh ulang dengan `python -m src.data.ingest_weather`. Hasilnya bisa berbeda bila sumbernya direvisi, jadi versi yang dipakai adalah yang tercatat di DVC.

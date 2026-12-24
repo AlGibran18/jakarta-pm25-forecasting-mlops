@@ -84,7 +84,7 @@ GitHub Actions menjalankan seluruh alur: lint, tes, uji Docker, pelatihan, evalu
 | Rilis model terkendali | MLflow Model Registry dengan [gerbang kualitas](configs/thresholds.yaml) |
 | Penyajian | [`POST /forecast`](src/api/app.py) memakai kode fitur yang sama dengan pelatihan; tiga replika MLflow Models |
 | Pemantauan dan pelatihan ulang | PSI dan KS terhadap musim yang sama, [champion–challenger](docs/live_pipeline.md), dan rollback |
-| Pengujian | 200 tes dengan cakupan minimal 80%, mypy, pemindaian image dengan Trivy, dan pemeriksaan dashboard di Chrome |
+| Pengujian | 216 tes dengan cakupan minimal 80%, mypy, pemindaian image dengan Trivy, dan pemeriksaan dashboard di Chrome |
 
 Salah satu tes melatih ulang model data nyata dan mencocokkan hasilnya dengan angka yang dipublikasikan.
 
@@ -202,4 +202,4 @@ tests/        tes unit, integrasi, layanan Docker, dan browser
 
 ## Lisensi dan atribusi
 
-Kode berlisensi [MIT](LICENSE). Data PM2.5 stasiun: U.S. Department of State dan U.S. EPA AirNow, diakses melalui [OpenAQ](https://openaq.org); lisensi MIT tidak berlaku untuk data ini. Data polusi terbaru: [Open-Meteo.com](https://open-meteo.com/) dari model CAMS, lisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Kode berlisensi [MIT](LICENSE). Data PM2.5 stasiun: U.S. Department of State dan U.S. EPA AirNow, diakses melalui [OpenAQ](https://openaq.org); lisensi MIT tidak berlaku untuk data ini. Cuaca historis: ERA5 lewat [Open-Meteo](https://open-meteo.com/), lisensi CC BY 4.0. Data polusi terbaru: [Open-Meteo.com](https://open-meteo.com/) dari model CAMS, lisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
