@@ -1,0 +1,164 @@
+{
+  "period": "validation 2019-2021",
+  "data": {
+    "features_md5": "77db037a74cae3051fd2037b20000ba6",
+    "raw_md5": "a99fcd00488c403277f6b25104c8e5a7"
+  },
+  "rows": 18715,
+  "spikes": 1984,
+  "episodes": 758,
+  "methods": {
+    "forecast": {
+      "average_precision": 0.3663,
+      "average_precision_by_fold": [
+        0.4114,
+        0.4685,
+        0.3146,
+        0.3683,
+        0.25,
+        0.2892
+      ],
+      "at_target_recall": {
+        "threshold": 44.857,
+        "alarms": 2712,
+        "spikes": 1984,
+        "caught": 992,
+        "recall": 0.5,
+        "precision": 0.3658,
+        "episodes": 758,
+        "episodes_caught": 459
+      }
+    },
+    "classifier": {
+      "average_precision": 0.3483,
+      "average_precision_by_fold": [
+        0.3698,
+        0.4533,
+        0.2934,
+        0.3579,
+        0.2466,
+        0.282
+      ],
+      "at_target_recall": {
+        "threshold": 0.2707,
+        "alarms": 2834,
+        "spikes": 1984,
+        "caught": 992,
+        "recall": 0.5,
+        "precision": 0.35,
+        "episodes": 758,
+        "episodes_caught": 466
+      },
+      "gain_over_forecast": {
+        "gain": -0.018,
+        "low": -0.0292,
+        "high": -0.007
+      }
+    },
+    "current_value": {
+      "average_precision": 0.2534,
+      "average_precision_by_fold": [
+        0.269,
+        0.3351,
+        0.193,
+        0.2878,
+        0.1976,
+        0.1895
+      ],
+      "at_target_recall": {
+        "threshold": 41.0,
+        "alarms": 4107,
+        "spikes": 1984,
+        "caught": 1037,
+        "recall": 0.5227,
+        "precision": 0.2525,
+        "episodes": 758,
+        "episodes_caught": 525
+      },
+      "gain_over_forecast": {
+        "gain": -0.113,
+        "low": -0.1347,
+        "high": -0.0936
+      }
+    }
+  },
+  "forecast_alarm": {
+    "current_practice": {
+      "threshold": 55.0,
+      "alarms": 368,
+      "spikes": 1984,
+      "caught": 187,
+      "recall": 0.0943,
+      "precision": 0.5082,
+      "episodes": 758,
+      "episodes_caught": 117
+    },
+    "chosen": {
+      "threshold": 44.8,
+      "alarms": 2728,
+      "spikes": 1984,
+      "caught": 996,
+      "recall": 0.502,
+      "precision": 0.3651,
+      "episodes": 758,
+      "episodes_caught": 460
+    },
+    "forward_check": [
+      {
+        "fold": 2,
+        "threshold": 41.6,
+        "alarms": 1136,
+        "spikes": 557,
+        "caught": 435,
+        "recall": 0.781,
+        "precision": 0.3829,
+        "episodes": 197,
+        "episodes_caught": 167
+      },
+      {
+        "fold": 3,
+        "threshold": 46.2,
+        "alarms": 254,
+        "spikes": 260,
+        "caught": 80,
+        "recall": 0.3077,
+        "precision": 0.315,
+        "episodes": 104,
+        "episodes_caught": 41
+      },
+      {
+        "fold": 4,
+        "threshold": 45.1,
+        "alarms": 472,
+        "spikes": 287,
+        "caught": 161,
+        "recall": 0.561,
+        "precision": 0.3411,
+        "episodes": 101,
+        "episodes_caught": 78
+      },
+      {
+        "fold": 5,
+        "threshold": 45.3,
+        "alarms": 329,
+        "spikes": 237,
+        "caught": 89,
+        "recall": 0.3755,
+        "precision": 0.2705,
+        "episodes": 95,
+        "episodes_caught": 44
+      },
+      {
+        "fold": 6,
+        "threshold": 45.0,
+        "alarms": 397,
+        "spikes": 289,
+        "caught": 119,
+        "recall": 0.4118,
+        "precision": 0.2997,
+        "episodes": 126,
+        "episodes_caught": 62
+      }
+    ]
+  }
+}

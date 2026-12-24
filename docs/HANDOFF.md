@@ -46,10 +46,10 @@ Prinsip kerja yang diminta pemilik:
 | 7 | API melayani model data nyata | Selesai, PR #25, rilis v0.7.0. `/forecast` memakai `pm25-openaq` |
 | 8 | Replika dan Grafana memakai data nyata | Selesai, PR #26, rilis v0.8.0. Trafik memutar ulang data uji; `/predict` tetap demo simulasi |
 | 9 | Dashboard publik | Selesai, PR #27. Situs statis di GitHub Pages dari `dashboard/` dan `src/dashboard/build.py`. Rilis v0.9.0. Rencana lanjutan ada pada tahap 10–13 |
-| 10 | Pengatur kepekaan alarm | Branch `feat/alarm-tuner`. Alarm model terbukti lebih murah hanya bila satu jam terlewat setara 7 alarm palsu atau lebih |
-| 11 | Model berjalan di browser | Ide |
-| 12 | Prediksi lonjakan dengan data cuaca | Ide, perlu eksperimen |
-| 13 | Uji pada stasiun lain | Ide, bergantung pada ketersediaan data |
+| 10 | Pengatur kepekaan alarm | Selesai, PR #29, rilis v0.10.0. Alarm model terbukti lebih murah hanya bila satu jam terlewat setara 7 alarm palsu atau lebih |
+| 11 | Model berjalan di browser | Setelah tahap 12. Percobaan awal: JavaScript sama persis dengan Python pada 5.700 baris, unduhan sekitar 290 KB |
+| 12 | Peringatan lonjakan dan data cuaca | Berjalan. Bagian A di branch `feat/spike-baseline`; lihat rencana di bawah |
+| 13 | Uji pada stasiun lain | Opsional. Stasiun Jakarta Selatan belum ditemukan di arsip OpenAQ, dan kunci API yang tersimpan ditolak |
 
 Cara memeriksa tahap 1: `git log --oneline -5`, `ls Makefile pyproject.toml requirements-lint.txt`, lalu `make check` setelah `make install` dan `make data`.
 
@@ -103,17 +103,31 @@ Keputusan pemilik: sumber data nyata adalah **gabungan** data historis publik (u
 - Batasan: hanya simulasi keputusan pada data uji, tidak dipakai untuk memilih model atau ambang produksi.
 - Selesai bila: hasil pada ambang 55 sama dengan model card (18 dari 294), tes dan pemeriksaan browser hijau, dokumentasi diperbarui, rilis v0.10.0.
 
-### Tahap 11: Model berjalan di browser (langkah berikutnya)
+### Tahap 11: Model berjalan di browser
 - Tujuan: "Bagaimana kalau?"; pengunjung mengubah nilai PM2.5 atau jam, lalu prakiraan dan panorama berubah tanpa server.
 - Cara: ekspor pohon XGBoost ke JSON dan jalankan dengan JavaScript sendiri, atau ONNX Runtime Web. Bandingkan ukuran berkasnya dulu.
 - Selesai bila: hasil JavaScript sama dengan Python pada seluruh data uji dalam toleransi yang ditetapkan di awal.
 
-### Tahap 12: Prediksi lonjakan dengan data cuaca
-- Tujuan: memperbaiki kelemahan utama. Coba angin, hujan, kelembapan, dan suhu.
-- Sumber yang perlu diverifikasi: arsip cuaca Open-Meteo (lisensi, cakupan 2016–2025, dan akses jaringan).
-- Cegah kebocoran: hanya pakai cuaca yang sudah diketahui saat prakiraan dibuat. Cuaca masa depan dari data reanalisis tidak boleh dipakai.
-- Pilih model hanya dari lipatan validasi 2019–2021. Data uji 2022 ke atas sudah pernah dianalisis untuk lonjakan, jadi hasil baru di sana harus dilaporkan dengan catatan itu.
-- Tetapkan syarat berhasil sebelum eksperimen. Hasil negatif tetap didokumentasikan.
+### Tahap 12: Peringatan lonjakan (sedang dikerjakan)
+Pertanyaan: apakah data cuaca membantu memperingatkan lonjakan PM2.5 tiga jam sebelumnya? Lonjakan berarti PM2.5 sekarang di bawah 55 µg/m³ dan tiga jam lagi 55 atau lebih. Rencana dari pemilik, dibagi menjadi empat PR.
+
+Aturannya dikunci di `configs/experiment_spikes.yaml` sebelum cuaca diuji:
+- Semua pilihan hanya memakai enam lipatan validasi 2019–2021.
+- Cuaca membantu bila average precision naik minimal 0,03 **dan** batas bawah rentang 95% bootstrap mingguan di atas nol. Yang diputuskan hanya seluruh kelompok cuaca bersama; hasil per kelompok sebagai penjelasan.
+- Fitur cuaca hanya dari jam `t` atau sebelumnya. Hasil negatif tetap dilaporkan, dan syarat tidak diubah setelah hasil terlihat.
+- Data uji 2022 ke atas sudah pernah dilihat saat menemukan masalah lonjakan. Laporkan dengan catatan itu.
+
+| Bagian | Branch | Isi | Selesai bila |
+| --- | --- | --- | --- |
+| A | `feat/spike-baseline` | Pembanding resmi, ambang alarm, dan aturan eksperimen | `make spikes` mengulang tabel resmi |
+| B | `feat/weather-data` | Dataset ERA5 terversi DVC, fitur angin, hujan, udara, dan lapisan batas | Tes membuktikan cuaca setelah `t` tidak memengaruhi fitur |
+| C | `feat/weather-experiment` | Model dengan dan tanpa cuaca, semua run di MLflow, MAE ikut dilaporkan | **Berhenti dan minta keputusan pemilik** |
+| D | `feat/spike-final-evaluation` | Bekukan konfigurasi, nilai satu kali pada data uji, perbarui dashboard dan rilis | Semua hasil dilaporkan |
+
+Yang sudah diperiksa untuk bagian B:
+- Arsip Open-Meteo (CC BY 4.0, gratis untuk pemakaian nonkomersial, ada batas panggilan harian). Kunci `models=era5`; pilihan bawaan bisa mencampur beberapa model.
+- Angin dan hujan ERA5 lengkap 10 November 2016 – 9 April 2025. Tinggi lapisan batas kosong Januari–Juni 2024. Suhu, kelembapan, dan tekanan belum diperiksa.
+- ERA5 terlambat sekitar 5 hari dan resolusinya sekitar 25 km. Sebut hasilnya sebagai batas atas, bukan kinerja langsung.
 
 ### Tahap 13: Uji pada stasiun lain
 - Tujuan: mengetahui apakah model berlaku di luar satu lokasi.

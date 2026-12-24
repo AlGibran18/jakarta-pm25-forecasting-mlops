@@ -2,6 +2,13 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan nomor versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [Belum dirilis]
+
+### Ditambahkan
+
+- `make spikes`: pembanding resmi cara memperingatkan lonjakan pada data validasi, dengan average precision, hitungan per episode, dan uji ambang maju bertahap.
+- Aturan eksperimen cuaca di `configs/experiment_spikes.yaml`, dikunci sebelum data cuaca diuji.
+
 ## [0.10.0] - 2026-12-24
 
 Pengatur kepekaan alarm di dashboard publik.

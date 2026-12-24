@@ -86,3 +86,86 @@ def interval_report(y, low, high):
         "coverage": float(np.mean((y >= low) & (y <= high))),
         "mean_width": float(np.mean(high - low)),
     }
+
+
+def spike_rows(df, limit=EPISODE_THRESHOLD):
+    """Baris yang bisa menjadi awal lonjakan (nilai sekarang di bawah batas) dan labelnya."""
+    rows = df[df["pm2_5"] < limit]
+    return rows, (rows[TARGET_COL] >= limit).to_numpy()
+
+
+def _precision_curve(score):
+    """Urutan skor menurun dan posisi terakhir setiap nilai skor, agar nilai seri dihitung bersama."""
+    order = np.argsort(-score, kind="stable")
+    ranked = score[order]
+    return order, np.flatnonzero(np.append(ranked[1:] != ranked[:-1], True))
+
+
+def _weighted_precision(y, curve, weights):
+    order, ends = curve
+    ranked = weights[order]
+    hits = np.cumsum(ranked * y[order])[ends]
+    if hits[-1] == 0:
+        return float("nan")
+    alarms = np.cumsum(ranked)[ends]
+    precision = np.divide(hits, alarms, out=np.zeros(len(ends)), where=alarms > 0)
+    return float(np.sum(np.diff(hits, prepend=0.0) * precision) / hits[-1])
+
+
+def average_precision(y, score):
+    """Rata-rata ketepatan alarm pada semua ambang; NaN bila tidak ada lonjakan."""
+    y, score = np.asarray(y, dtype=bool), np.asarray(score, dtype=float)
+    if not y.any():
+        return float("nan")
+    return _weighted_precision(y, _precision_curve(score), np.ones(len(y)))
+
+
+def bootstrap_average_precision_gain(y, score, reference, timestamps, n_boot=2000, seed=42):
+    """Selisih average precision terhadap pembanding dan rentang 95%, diambil ulang per minggu."""
+    y = np.asarray(y, dtype=bool)
+    week = pd.to_datetime(timestamps, utc=True).dt.tz_localize(None).dt.to_period("W")
+    code, weeks = pd.factorize(week)
+    curves = [_precision_curve(np.asarray(s, dtype=float)) for s in (score, reference)]
+    rng = np.random.default_rng(seed)
+    draws = rng.multinomial(len(weeks), np.full(len(weeks), 1 / len(weeks)), size=n_boot)
+    gains = []
+    for draw in draws:
+        weights = draw[code].astype(float)
+        model, base = (_weighted_precision(y, curve, weights) for curve in curves)
+        gains.append(model - base)
+    low, high = np.nanquantile(gains, [0.025, 0.975])
+    return average_precision(y, score) - average_precision(y, reference), float(low), float(high)
+
+
+def threshold_for_recall(y, score, recall):
+    """Ambang tertinggi yang masih menangkap minimal `recall` dari lonjakan."""
+    caught = np.sort(np.asarray(score, dtype=float)[np.asarray(y, dtype=bool)])[::-1]
+    if not len(caught):
+        raise ValueError("Tidak ada lonjakan untuk menentukan ambang")
+    return float(caught[int(np.ceil(recall * len(caught))) - 1])
+
+
+def spike_episodes(y, timestamps, gap_hours):
+    """Nomor episode setiap lonjakan; -1 untuk jam lain. Waktu harus berurutan."""
+    y = np.asarray(y, dtype=bool)
+    times = pd.Series(pd.to_datetime(timestamps, utc=True)).reset_index(drop=True)
+    if not times.is_monotonic_increasing:
+        raise ValueError("Waktu harus berurutan untuk menghitung episode")
+    episodes = np.full(len(y), -1)
+    episodes[y] = (times[y].diff() > pd.Timedelta(hours=gap_hours)).cumsum()
+    return episodes
+
+
+def alarm_report(y, alarm, episodes):
+    """Lonjakan dan episode yang tertangkap serta ketepatan alarm; None bila tidak terdefinisi."""
+    y, alarm = np.asarray(y, dtype=bool), np.asarray(alarm, dtype=bool)
+    hit = int((alarm & y).sum())
+    return {
+        "alarms": int(alarm.sum()),
+        "spikes": int(y.sum()),
+        "caught": hit,
+        "recall": hit / int(y.sum()) if y.any() else None,
+        "precision": hit / int(alarm.sum()) if alarm.any() else None,
+        "episodes": len(np.unique(episodes[y])),
+        "episodes_caught": len(np.unique(episodes[y & alarm])),
+    }

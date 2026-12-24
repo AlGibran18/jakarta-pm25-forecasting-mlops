@@ -1,0 +1,10 @@
+# Dihasilkan oleh `python -m src.models.spikes`; hanya data validasi.
+# Ambang prakiraan untuk peringatan lonjakan. Bukan dasar peringatan kesehatan.
+threshold: 44.8
+selection:
+  features_md5: 77db037a74cae3051fd2037b20000ba6
+  raw_md5: a99fcd00488c403277f6b25104c8e5a7
+  period: validation 2019-2021
+  target_recall: 0.5
+  recall: 0.502
+  precision: 0.3651
