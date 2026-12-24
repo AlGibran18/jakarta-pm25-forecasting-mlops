@@ -37,6 +37,7 @@
       <nav id="nav" aria-label="Halaman">
         <a href="#/prakiraan" data-en="Forecast">Prakiraan</a
         ><a href="#/tebak" data-en="Guess">Tebak dulu</a
+        ><a href="#/coba" data-en="What if?">Bagaimana kalau?</a
         ><a href="#/keandalan" data-en="Reliability">Keandalan</a
         ><a href="#/pemantauan" data-en="Monitoring">Pemantauan</a
         ><a href="#/sistem" data-en="System">Sistem</a>
@@ -213,6 +214,96 @@
             <h2 id="quiz-verdict"></h2>
             <div id="quiz-score"></div>
             <p class="note" id="quiz-note"></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="coba" hidden>
+        <div class="top">
+          <div>
+            <h1 data-en="What if the air were different?">Bagaimana kalau udaranya berbeda?</h1>
+            <p
+              class="sub"
+              data-en="Change the numbers and see how the model reacts. The model in use runs here on your device, without a server."
+            >
+              Ubah angkanya, lalu lihat reaksi model. Model yang dipakai proyek ini berjalan
+              langsung di perangkat Anda, tanpa server.
+            </p>
+          </div>
+          <span class="pill warn" data-en="An experiment on the model, not current conditions"
+            >Percobaan pada model, bukan kondisi saat ini</span
+          >
+        </div>
+        <p class="sub" id="what-status" role="status"></p>
+        <div id="what-content" hidden>
+          <div class="card what">
+            <p class="sub" id="what-base"></p>
+            <div class="knobs">
+              <label
+                ><span data-en="PM2.5 now">PM2.5 sekarang</span
+                ><input type="range" id="what-now" min="0" max="200" step="1" /><output
+                  for="what-now"
+                ></output></label
+              ><label
+                ><span data-en="PM2.5 in the 24 hours before">PM2.5 pada 24 jam sebelumnya</span
+                ><input type="range" id="what-history" min="0" max="300" step="10" /><output
+                  for="what-history"
+                ></output></label
+              ><label
+                ><span data-en="Time now">Jam sekarang</span
+                ><input type="range" id="what-hour" min="0" max="23" step="1" /><output
+                  for="what-hour"
+                ></output></label
+              ><label
+                ><span data-en="Month">Bulan</span
+                ><input type="range" id="what-month" min="1" max="12" step="1" /><output
+                  for="what-month"
+                ></output
+              ></label>
+            </div>
+            <div class="ctl">
+              <button id="what-random" class="main" data-en="Another random hour">
+                Jam acak lain</button
+              ><button id="what-reset" data-en="Restore the real numbers">
+                Kembalikan angka asli
+              </button>
+            </div>
+          </div>
+          <div class="scene low" id="what-scene"></div>
+          <p
+            class="cap"
+            data-en="Illustration: the higher the PM2.5, the more the city fades. It is not a photo or measured visibility."
+          >
+            Ilustrasi: makin tinggi PM2.5, makin kabur kotanya. Ini bukan foto atau jarak pandang
+            terukur.
+          </p>
+          <div class="grid gl">
+            <div class="card">
+              <h2 data-en="How the forecast reacts to the current value">
+                Reaksi prakiraan terhadap nilai sekarang
+              </h2>
+              <div class="legend">
+                <span
+                  ><i class="kl" style="background: var(--model)"></i
+                  ><span data-en="Forecast and 90% range">Prakiraan dan rentang 90%</span></span
+                ><span
+                  ><i class="kl" style="background: var(--pers)"></i
+                  ><span data-en="No change from now">Tidak berubah dari sekarang</span></span
+                >
+              </div>
+              <div class="plot" id="what-curve"></div>
+            </div>
+            <div class="card">
+              <h2 data-en="How to read it">Cara membacanya</h2>
+              <ul class="use" id="what-reading"></ul>
+              <p
+                class="note"
+                data-en="This shows what the model learned, not cause and effect. Once you change a number there is no real outcome to compare with."
+              >
+                Ini menunjukkan apa yang dipelajari model, bukan sebab-akibat. Begitu angkanya
+                diubah, tidak ada kenyataan untuk dibandingkan.
+              </p>
+            </div>
           </div>
         </div>
       </section>

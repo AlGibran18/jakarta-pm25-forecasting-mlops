@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 import xgboost as xgb
 
+from src.dashboard.browser_model import export_model, reference
 from src.data.datasets import ROOT
 from src.features.preprocess import clean_observations
 from src.features.schema import HORIZON, TARGET_COL
@@ -247,13 +248,17 @@ def spike_study(baseline, weather, final):
     }
 
 
-def dashboard_data(forecaster, config, published):
+def load_test(config):
+    """Data pengembangan, data uji, dan pengukuran asli stasiun."""
     df, dataset = load_experiment_frame(config["dataset"])
-    _, test = split_test(df, config["test_start"])
+    development, test = split_test(df, config["test_start"])
+    observed = clean_observations(pd.read_csv(dataset.raw), dataset)[0]
+    return development, test, observed.dropna(subset=["pm2_5"]).sort_values("timestamp")
+
+
+def dashboard_data(forecaster, config, published, test, observed):
     X = test[forecaster.point.get_booster().feature_names]
     low, high = predict_interval(forecaster.interval, X, forecaster.margin)
-    observed = clean_observations(pd.read_csv(dataset.raw), dataset)[0]
-    observed = observed.dropna(subset=["pm2_5"]).sort_values("timestamp")
     frame = pd.DataFrame(
         {
             "h": epoch_hours(test["timestamp"]),
@@ -305,16 +310,25 @@ def dashboard_data(forecaster, config, published):
     }
 
 
-def build(output, tracking_uri):
-    """Salin halaman lalu tulis `data.json` dari model beralias `production`."""
+def build(output, tracking_uri, reference_file=None):
+    """Salin halaman lalu tulis `data.json` dan `model.json` dari model beralias `production`."""
     mlflow.set_tracking_uri(tracking_uri)
     config = load_config()
     published = json.loads(REPORT_FILE.read_text(encoding="utf-8"))
-    data = dashboard_data(StationForecaster.load(config["model_name"]), config, published)
+    forecaster = StationForecaster.load(config["model_name"])
+    development, test, observed = load_test(config)
+    data = dashboard_data(forecaster, config, published, test, observed)
     output = Path(output)
     shutil.copytree(PAGE, output, dirs_exist_ok=True)
-    content = json.dumps(data, separators=(",", ":"), allow_nan=False)
-    (output / "data.json").write_text(content, encoding="utf-8")
+    files = {
+        output / "data.json": data,
+        output / "model.json": export_model(forecaster, development),
+    }
+    if reference_file:
+        files[Path(reference_file)] = reference(forecaster, test, observed, data["h"], data["quiz"])
+    for path, value in files.items():
+        content = json.dumps(value, separators=(",", ":"), allow_nan=False)
+        path.write_text(content, encoding="utf-8")
     print(f"[OK] {len(data['h'])} prakiraan -> {output / 'data.json'}")
     return data
 
@@ -322,11 +336,12 @@ def build(output, tracking_uri):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output", default="build/site")
+    p.add_argument("--reference", help="tulis acuan Python untuk memeriksa model di browser")
     p.add_argument(
         "--tracking_uri", default=os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
     )
     args = p.parse_args()
-    build(args.output, args.tracking_uri)
+    build(args.output, args.tracking_uri, args.reference)
 
 
 if __name__ == "__main__":

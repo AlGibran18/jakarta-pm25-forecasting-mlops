@@ -122,6 +122,6 @@ def test_page_has_every_element_used_by_the_scripts():
 
 def test_page_labels_replayed_data_and_sources():
     page = (build.PAGE / "index.html").read_text(encoding="utf-8")
-    assert page.count("bukan kondisi saat ini") == 2
+    assert page.count("bukan kondisi saat ini") == 3
     assert "Estimasi Open-Meteo, bukan pengukuran" in page
     assert "Ilustrasi:" in page and "OpenAQ" in page and "CC BY 4.0" in page

@@ -707,6 +707,7 @@ make dashboard
 ```
 
 - **Angka uji** dicocokkan dengan `docs/experiments_openaq.json`. Pembangunan berhenti bila MAE-nya berbeda lebih dari 0,02 µg/m³.
+- **Halaman "Bagaimana kalau?"** menjalankan model di browser. `src/dashboard/browser_model.py` mengekspor pohonnya ke `model.json`, dan `dashboard/model.js` menghitung fitur serta prakiraannya. `tests/browser/check_site.py` membandingkannya dengan acuan Python (`--reference`) dan gagal bila selisihnya lebih dari 0,001 µg/m³.
 - **Halaman pemantauan** membaca laporan mingguan langsung dari branch `live-state`, jadi tidak perlu diterbitkan ulang setiap minggu.
 - **Kategori udara** memakai batas ISPU PM2.5 (15,5; 55,4; 150,4 µg/m³) seperti pada [BMKG](https://www.bmkg.go.id/kualitas-udara/informasi-partikulat-pm25.bmkg). Batas itu untuk rata-rata 24 jam, sehingga hanya menjadi acuan kasar untuk nilai per jam.
 - **Penerbitan** berjalan lewat `.github/workflows/dashboard.yaml` setelah merge ke `main`. Pull request hanya membangun dan memeriksanya di Chrome.

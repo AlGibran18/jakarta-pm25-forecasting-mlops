@@ -50,7 +50,7 @@ jobs:
       - name: Latih model stasiun dan terapkan gerbang kualitas
         run: python -m src.models.train_openaq --run_name dashboard --report /tmp/report.json --promote
       - name: Bangun situs
-        run: python -m src.dashboard.build --output build/site
+        run: python -m src.dashboard.build --output build/site --reference build/model_reference.json
       - name: Periksa setiap halaman di Chrome
         run: python tests/browser/check_site.py
       - name: Simpan tangkapan layar

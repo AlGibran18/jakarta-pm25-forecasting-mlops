@@ -107,6 +107,7 @@ Keputusan pemilik: sumber data nyata adalah **gabungan** data historis publik (u
 - Tujuan: "Bagaimana kalau?"; pengunjung mengubah nilai PM2.5 atau jam, lalu prakiraan dan panorama berubah tanpa server.
 - Cara: ekspor pohon XGBoost ke JSON dan jalankan dengan JavaScript sendiri, atau ONNX Runtime Web. Bandingkan ukuran berkasnya dulu.
 - Selesai bila: hasil JavaScript sama dengan Python pada seluruh data uji dalam toleransi yang ditetapkan di awal.
+- Hasil (branch `feat/browser-model`): pohon diekspor ke `model.json` (sekitar 330 KB setelah gzip) dan dihitung oleh `dashboard/model.js`. Toleransi 0,001 µg/m³; selisih terbesar 0,000002 pada 5.700 jam uji dan 300 contoh angka yang diubah.
 
 ### Tahap 12: Peringatan lonjakan
 Pertanyaan: apakah data cuaca membantu memperingatkan lonjakan PM2.5 tiga jam sebelumnya? Lonjakan berarti PM2.5 sekarang di bawah 55 µg/m³ dan tiga jam lagi 55 atau lebih. Rencana dari pemilik, dibagi menjadi empat PR.
