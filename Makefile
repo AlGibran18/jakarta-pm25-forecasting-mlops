@@ -6,7 +6,7 @@ DVC_FILES = data/raw/air_quality_raw.csv.dvc data/processed/features.csv.dvc \
 	data/raw/openaq_jakarta_central.csv.dvc data/processed/features_openaq.csv.dvc \
 	data/raw/weather_era5.csv.dvc
 
-.PHONY: help install lint type format test coverage check hooks data train tune-real train-real spikes weather-experiment dashboard up down live-demo
+.PHONY: help install lint type format test coverage check hooks data train tune-real train-real spikes weather-experiment spikes-final dashboard up down live-demo
 
 help:  ## Tampilkan daftar target
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -53,6 +53,9 @@ spikes:  ## Bandingkan cara memperingatkan lonjakan (hanya data validasi)
 
 weather-experiment:  ## Uji apakah cuaca membantu memperingatkan lonjakan (hanya data validasi)
 	$(PYTHON) -m src.models.weather_experiment
+
+spikes-final:  ## Uji akhir peringatan lonjakan dengan konfigurasi beku (data uji)
+	$(PYTHON) -m src.models.spikes_final
 
 live-demo:  ## Coba alur drift dan promosi dengan data simulasi, tanpa API key
 	$(PYTHON) -m src.monitoring.live run --demo

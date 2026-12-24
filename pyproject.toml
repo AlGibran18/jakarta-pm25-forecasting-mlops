@@ -32,7 +32,7 @@ skip_covered = true
 
 [tool.mypy]
 python_version = "3.12"
-files = ["src/dashboard", "src/data", "src/features", "src/monitoring", "src/models/backtest.py", "src/models/evaluate_model.py", "src/models/spikes.py", "src/models/station.py", "src/models/weather_experiment.py"]
+files = ["src/dashboard", "src/data", "src/features", "src/monitoring", "src/models/backtest.py", "src/models/evaluate_model.py", "src/models/spikes.py", "src/models/spikes_final.py", "src/models/station.py", "src/models/weather_experiment.py"]
 explicit_package_bases = true
 namespace_packages = true
 check_untyped_defs = true
