@@ -1,0 +1,189 @@
+{
+  "period": "test 2022-2025",
+  "data": {
+    "features_md5": "77db037a74cae3051fd2037b20000ba6",
+    "raw_md5": "a99fcd00488c403277f6b25104c8e5a7",
+    "weather_md5": "68c8a55f9af4f08995c7968e3ed5c8a2"
+  },
+  "rows": 5143,
+  "spikes": 294,
+  "episodes": 120,
+  "current_value_average_precision": 0.2304,
+  "variants": {
+    "none": {
+      "average_precision": 0.2676,
+      "alarm": {
+        "threshold": 44.8,
+        "alarms": 446,
+        "spikes": 294,
+        "caught": 120,
+        "recall": 0.4082,
+        "precision": 0.2691,
+        "episodes": 120,
+        "episodes_caught": 59
+      },
+      "alarm_at_limit": {
+        "threshold": 55.0,
+        "alarms": 43,
+        "spikes": 294,
+        "caught": 18,
+        "recall": 0.0612,
+        "precision": 0.4186,
+        "episodes": 120,
+        "episodes_caught": 14
+      },
+      "mae": 9.3097,
+      "by_year": {
+        "2022": {
+          "rows": 3128,
+          "average_precision": 0.1746,
+          "alarm": {
+            "threshold": 44.8,
+            "alarms": 77,
+            "spikes": 93,
+            "caught": 16,
+            "recall": 0.172,
+            "precision": 0.2078,
+            "episodes": 42,
+            "episodes_caught": 9
+          }
+        },
+        "2023": {
+          "rows": 968,
+          "average_precision": 0.3021,
+          "alarm": {
+            "threshold": 44.8,
+            "alarms": 340,
+            "spikes": 179,
+            "caught": 94,
+            "recall": 0.5251,
+            "precision": 0.2765,
+            "episodes": 67,
+            "episodes_caught": 44
+          }
+        },
+        "2024": {
+          "rows": 202,
+          "average_precision": 0.4684,
+          "alarm": {
+            "threshold": 44.8,
+            "alarms": 23,
+            "spikes": 14,
+            "caught": 8,
+            "recall": 0.5714,
+            "precision": 0.3478,
+            "episodes": 5,
+            "episodes_caught": 4
+          }
+        },
+        "2025": {
+          "rows": 845,
+          "average_precision": 0.2972,
+          "alarm": {
+            "threshold": 44.8,
+            "alarms": 6,
+            "spikes": 8,
+            "caught": 2,
+            "recall": 0.25,
+            "precision": 0.3333,
+            "episodes": 6,
+            "episodes_caught": 2
+          }
+        }
+      }
+    },
+    "all": {
+      "average_precision": 0.2694,
+      "alarm": {
+        "threshold": 45.5,
+        "alarms": 441,
+        "spikes": 294,
+        "caught": 118,
+        "recall": 0.4014,
+        "precision": 0.2676,
+        "episodes": 120,
+        "episodes_caught": 56
+      },
+      "alarm_at_limit": {
+        "threshold": 55.0,
+        "alarms": 39,
+        "spikes": 294,
+        "caught": 16,
+        "recall": 0.0544,
+        "precision": 0.4103,
+        "episodes": 120,
+        "episodes_caught": 12
+      },
+      "mae": 9.0666,
+      "by_year": {
+        "2022": {
+          "rows": 3128,
+          "average_precision": 0.2301,
+          "alarm": {
+            "threshold": 45.5,
+            "alarms": 84,
+            "spikes": 93,
+            "caught": 21,
+            "recall": 0.2258,
+            "precision": 0.25,
+            "episodes": 42,
+            "episodes_caught": 11
+          }
+        },
+        "2023": {
+          "rows": 968,
+          "average_precision": 0.3009,
+          "alarm": {
+            "threshold": 45.5,
+            "alarms": 328,
+            "spikes": 179,
+            "caught": 89,
+            "recall": 0.4972,
+            "precision": 0.2713,
+            "episodes": 67,
+            "episodes_caught": 41
+          }
+        },
+        "2024": {
+          "rows": 202,
+          "average_precision": 0.3473,
+          "alarm": {
+            "threshold": 45.5,
+            "alarms": 19,
+            "spikes": 14,
+            "caught": 5,
+            "recall": 0.3571,
+            "precision": 0.2632,
+            "episodes": 5,
+            "episodes_caught": 2
+          }
+        },
+        "2025": {
+          "rows": 845,
+          "average_precision": 0.3345,
+          "alarm": {
+            "threshold": 45.5,
+            "alarms": 10,
+            "spikes": 8,
+            "caught": 3,
+            "recall": 0.375,
+            "precision": 0.3,
+            "episodes": 6,
+            "episodes_caught": 2
+          }
+        }
+      }
+    }
+  },
+  "weather_effect": {
+    "gain": 0.0019,
+    "low": -0.0199,
+    "high": 0.031,
+    "holds": false,
+    "mae_improvement": {
+      "gain": 0.0261,
+      "low": 0.0109,
+      "high": 0.0416
+    }
+  }
+}

@@ -326,6 +326,28 @@
             <div class="plot" id="by-outcome"></div>
           </div>
         </div>
+        <div class="grid g2">
+          <div class="card">
+            <h2 data-en="Does a threshold from the past still work?">
+              Apakah ambang dari masa lalu masih berlaku?
+            </h2>
+            <p class="sub" id="study-alarm-note"></p>
+            <div class="scroll" id="study-alarm"></div>
+            <p
+              class="note"
+              data-en="Only hours below 55 are counted, so every hit is a new spike. The share caught also changes from one period to the next."
+            >
+              Hanya jam di bawah 55 yang dihitung, jadi setiap tangkapan adalah lonjakan baru.
+              Tangkapannya juga berubah dari satu periode ke periode lain.
+            </p>
+          </div>
+          <div class="card">
+            <h2 id="study-weather-title"></h2>
+            <p class="sub" id="study-weather-note"></p>
+            <div class="scroll" id="study-weather"></div>
+            <p class="note" id="study-weather-result"></p>
+          </div>
+        </div>
         <div class="grid gl">
           <div class="card">
             <h2 data-en="Results by year">Hasil per tahun</h2>
@@ -490,11 +512,13 @@
           </div>
         </div>
       </section>
-      <footer
-        data-en="Station data via OpenAQ. Monitoring by Open-Meteo.com (CC BY 4.0), based on Copernicus CAMS. Built by Al Gibran."
-      >
-        Data stasiun melalui OpenAQ. Pemantauan dari Open-Meteo.com (CC BY 4.0), bersumber dari
-        Copernicus CAMS. Dibuat oleh Al Gibran.
+      <footer>
+        <span
+          data-en="Station data via OpenAQ. Monitoring and weather by Open-Meteo.com (CC BY 4.0), based on Copernicus CAMS and ERA5. Built by Al Gibran."
+          >Data stasiun melalui OpenAQ. Pemantauan dan cuaca dari Open-Meteo.com (CC BY 4.0),
+          bersumber dari Copernicus CAMS dan ERA5. Dibuat oleh Al Gibran.</span
+        >
+        <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
       </footer>
     </main>
   </body>

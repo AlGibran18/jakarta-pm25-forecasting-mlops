@@ -2,7 +2,9 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan nomor versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
-## [Belum dirilis]
+## [0.11.0] - 2026-12-24
+
+Percobaan peringatan lonjakan dan data cuaca.
 
 ### Ditambahkan
 
@@ -10,6 +12,13 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan no
 - Aturan eksperimen cuaca di `configs/experiment_spikes.yaml`, dikunci sebelum data cuaca diuji.
 - Dataset cuaca ERA5 per jam (CC BY 4.0, lewat Open-Meteo) yang dicatat dengan DVC, dan empat kelompok fitur cuaca dengan tes anti-kebocoran. Belum dipakai model.
 - `make weather-experiment`: percobaan terdaftar pada data validasi. Cuaca menaikkan average precision lonjakan dari 0,366 menjadi 0,399, sedikit di atas syarat 0,03.
+- `make spikes-final`: uji akhir dengan konfigurasi beku pada data 2022–2025.
+- Dashboard: hasil ambang alarm dan cuaca pada dua periode, berdampingan.
+
+### Temuan
+
+- Keunggulan cuaca tidak bertahan pada data uji (0,268 menjadi 0,269), jadi model yang dilayani tetap tanpa cuaca.
+- Ambang alarm 44,8 menangkap 41% lonjakan pada data uji, dibanding 6% pada ambang 55. Alarm yang benar turun dari 42% menjadi 27%.
 
 ## [0.10.0] - 2026-12-24
 

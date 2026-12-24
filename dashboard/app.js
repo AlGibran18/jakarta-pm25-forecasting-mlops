@@ -2,7 +2,7 @@
 import { createAlarm } from "./alarm.js";
 import { createForecast } from "./forecast.js";
 import { createQuiz } from "./quiz.js";
-import { renderMonitoring, renderReliability, renderSystem } from "./reports.js";
+import { renderMonitoring, renderReliability, renderStudy, renderSystem } from "./reports.js";
 import { $, lang } from "./ui.js";
 
 const translated = [...document.querySelectorAll("[data-en]")];
@@ -21,6 +21,7 @@ async function start() {
     tebak: quiz.render,
     keandalan: () => {
       renderReliability(data);
+      renderStudy(data);
       alarm.render();
     },
     pemantauan: renderMonitoring,

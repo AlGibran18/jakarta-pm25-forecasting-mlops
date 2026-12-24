@@ -24,6 +24,11 @@ from src.models.station import StationForecaster
 
 PAGE = ROOT / "dashboard"
 REPORT_FILE = ROOT / "docs/experiments_openaq.json"
+STUDY_FILES = {
+    "baseline": ROOT / "docs/experiments_spikes.json",
+    "weather": ROOT / "docs/experiments_weather.json",
+    "final": ROOT / "docs/experiments_spikes_final.json",
+}
 TOLERANCE = 0.02  # µg/m³; sama dengan tes yang mencocokkan pelatihan ulang dengan laporan
 DIRECTION_CHANGE = 5  # µg/m³; perubahan yang cukup besar untuk dinilai arahnya
 HISTORY_HOURS = 48
@@ -213,6 +218,35 @@ def check_published(frame, published):
             raise SystemExit(f"[GAGAL] MAE {name} {actual:.3f} berbeda dari laporan")
 
 
+def spike_study(baseline, weather, final):
+    """Ringkasan percobaan lonjakan: hasil validasi berdampingan dengan hasil data uji."""
+
+    def alarm(report):
+        return {name: report[name] for name in ("threshold", "recall", "precision")}
+
+    def effect(variants, change):
+        return {
+            "without": variants["none"]["average_precision"],
+            "with": variants["all"]["average_precision"],
+            **{name: change[name] for name in ("gain", "low", "high")},
+        }
+
+    tested = final["variants"]
+    past = baseline["forecast_alarm"]
+    return {
+        "alarm": {
+            "validation": [alarm(past["current_practice"]), alarm(past["chosen"])],
+            "test": [alarm(tested["none"]["alarm_at_limit"]), alarm(tested["none"]["alarm"])],
+        },
+        "weather": {
+            "validation": effect(weather["variants"], weather["variants"]["all"]["gain"]),
+            "test": effect(tested, final["weather_effect"]),
+            "holds": final["weather_effect"]["holds"],
+            "mae_improvement": final["weather_effect"]["mae_improvement"]["gain"],
+        },
+    }
+
+
 def dashboard_data(forecaster, config, published):
     df, dataset = load_experiment_frame(config["dataset"])
     _, test = split_test(df, config["test_start"])
@@ -255,6 +289,9 @@ def dashboard_data(forecaster, config, published):
         "spikes": spike_report(frame),
         "alarm": alarm_tradeoff(frame),
         "savings": alarm_savings(frame),
+        "study": spike_study(
+            **{name: json.loads(file.read_text()) for name, file in STUDY_FILES.items()}
+        ),
         "direction": direction_accuracy(frame),
         "by_outcome": error_by_level(OUTCOME_LEVELS, frame["y"], frame),
         "by_forecast": error_by_level(FORECAST_LEVELS, frame["p"], frame),

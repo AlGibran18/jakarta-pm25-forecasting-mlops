@@ -110,7 +110,30 @@ Syaratnya dikunci di [configs/experiment_spikes.yaml](../configs/experiment_spik
 - **Ini batas atas.** ERA5 terlambat sekitar 5 hari dan disusun dengan pengamatan yang datang kemudian, jadi pemakaian langsung bisa lebih buruk.
 - Parameter model dipilih tanpa cuaca dan tidak disetel ulang.
 
-Model yang dilayani belum memakai cuaca. Seluruh angka ada di [experiments_weather.json](experiments_weather.json). MAE di tabel dihitung dari gabungan semua baris validasi, sehingga sedikit berbeda dari rata-rata per lipatan (10,27).
+Model yang dilayani tidak memakai cuaca. Seluruh angka ada di [experiments_weather.json](experiments_weather.json). MAE di tabel dihitung dari gabungan semua baris validasi, sehingga sedikit berbeda dari rata-rata per lipatan (10,27).
+
+### Uji akhir pada data 2022–2025
+
+Konfigurasi dan ambang dibekukan di [configs/experiment_spikes_final.yaml](../configs/experiment_spikes_final.yaml), lalu dinilai satu kali pada 5.143 jam dengan PM2.5 di bawah 55 (294 lonjakan, 120 episode).
+
+| Ukuran | Tanpa cuaca | Dengan cuaca |
+| --- | ---: | ---: |
+| Average precision | 0,268 | 0,269 |
+| Ambang alarm dari validasi | 44,8 | 45,5 |
+| Lonjakan tertangkap | 120 dari 294 (41%) | 118 dari 294 (40%) |
+| Alarm yang benar | 120 dari 446 (27%) | 118 dari 441 (27%) |
+| Episode tertangkap | 59 dari 120 | 56 dari 120 |
+| MAE semua jam uji | 9,31 | 9,07 |
+
+- **Keunggulan cuaca untuk peringatan lonjakan tidak bertahan.** Kenaikannya hanya 0,002 dengan rentang 95% −0,020 sampai 0,031, padahal pada validasi 0,033.
+- **Prakiraan umum tetap sedikit membaik:** MAE turun 2,6% (rentang 95% 1,1% sampai 4,2%).
+- **Ambang 44,8 tetap jauh lebih peka daripada 55,** yang hanya menangkap 18 dari 294 lonjakan (6%). Namun hasilnya di bawah harapan dari validasi: tangkapan 41% dari target 50%, dan alarm yang benar 27% dibanding 37%.
+- **Hasilnya berbeda antar tahun.** Tangkapan model tanpa cuaca 17% pada 2022 dan 53% pada 2023. Tahun 2024 dan 2025 hanya memiliki 14 dan 8 lonjakan, jadi angkanya tidak dapat diandalkan.
+- Lonjakan lebih jarang pada data uji (5,7% dibanding 10,6%), sehingga nilai average precision antarperiode tidak bisa dibandingkan langsung. Yang dibandingkan adalah selisihnya.
+- Data uji ini sudah pernah dilihat saat masalah lonjakan ditemukan. Untuk model tanpa cuaca, hasil ini konfirmasi, bukan temuan baru.
+- Tinggi lapisan batas kosong pada Januari sampai Juni 2024.
+
+**Keputusan:** model yang dilayani tetap tanpa cuaca. Seluruh angka ada di [experiments_spikes_final.json](experiments_spikes_final.json).
 
 ## Kelemahan kedua: udara sangat bersih
 
@@ -161,4 +184,5 @@ make tune-real    # opsional, beberapa menit; hanya memakai data validasi
 make train-real   # melatih model terpilih dan menilai data uji
 make spikes       # pembanding alarm lonjakan; hanya memakai data validasi
 make weather-experiment   # pengaruh cuaca; hanya memakai data validasi
+make spikes-final # uji akhir dengan konfigurasi beku
 ```

@@ -1,0 +1,12 @@
+# Uji akhir peringatan lonjakan. Dibekukan SEBELUM data uji dinilai dan tidak diubah sesudahnya.
+# Data uji ini sudah pernah dilihat: masalah lonjakan ditemukan dari sana, dan pengatur alarm di
+# dashboard memakainya. Hasil model tanpa cuaca karena itu konfirmasi, bukan temuan baru.
+period: ["2022-01-01", "2025-05-01"]   # sampai data berakhir pada April 2025
+params: configs/model_openaq.yaml
+# Ambang prakiraan untuk alarm, dari data validasi 2019–2021 dan dibulatkan ke bawah.
+variants:
+  none: {threshold: 44.8}     # model produksi; configs/alarm_openaq.yaml
+  all: {threshold: 45.5}      # semua kelompok cuaca; docs/experiments_weather.json
+# Pengaruh cuaca dinyatakan bertahan bila batas bawah rentang 95% bootstrap mingguan dari kenaikan
+# average precision di atas nilai ini. Model yang dilayani tetap tanpa cuaca, apa pun hasilnya.
+min_gain_ci_low: 0.0
