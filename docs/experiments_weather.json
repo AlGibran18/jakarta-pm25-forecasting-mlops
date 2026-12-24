@@ -1,0 +1,213 @@
+{
+  "period": "validation 2019-2021",
+  "data": {
+    "features_md5": "77db037a74cae3051fd2037b20000ba6",
+    "raw_md5": "a99fcd00488c403277f6b25104c8e5a7",
+    "weather_md5": "68c8a55f9af4f08995c7968e3ed5c8a2"
+  },
+  "rows": 18715,
+  "spikes": 1984,
+  "episodes": 758,
+  "variants": {
+    "none": {
+      "average_precision": 0.3663,
+      "average_precision_by_fold": [
+        0.4114,
+        0.4685,
+        0.3146,
+        0.3683,
+        0.25,
+        0.2892
+      ],
+      "at_target_recall": {
+        "threshold": 44.857,
+        "alarms": 2712,
+        "spikes": 1984,
+        "caught": 992,
+        "recall": 0.5,
+        "precision": 0.3658,
+        "episodes": 758,
+        "episodes_caught": 459
+      },
+      "mae": 10.3073
+    },
+    "wind": {
+      "average_precision": 0.3807,
+      "average_precision_by_fold": [
+        0.4123,
+        0.4868,
+        0.3248,
+        0.3912,
+        0.2572,
+        0.3056
+      ],
+      "at_target_recall": {
+        "threshold": 45.2677,
+        "alarms": 2620,
+        "spikes": 1984,
+        "caught": 992,
+        "recall": 0.5,
+        "precision": 0.3786,
+        "episodes": 758,
+        "episodes_caught": 464
+      },
+      "mae": 10.1157,
+      "gain": {
+        "gain": 0.0144,
+        "low": 0.0077,
+        "high": 0.0205
+      },
+      "mae_improvement": {
+        "gain": 0.0186,
+        "low": 0.0135,
+        "high": 0.0239
+      }
+    },
+    "rain": {
+      "average_precision": 0.3814,
+      "average_precision_by_fold": [
+        0.4176,
+        0.4785,
+        0.328,
+        0.3823,
+        0.2647,
+        0.3012
+      ],
+      "at_target_recall": {
+        "threshold": 44.62,
+        "alarms": 2727,
+        "spikes": 1984,
+        "caught": 992,
+        "recall": 0.5,
+        "precision": 0.3638,
+        "episodes": 758,
+        "episodes_caught": 453
+      },
+      "mae": 10.2745,
+      "gain": {
+        "gain": 0.0151,
+        "low": 0.0079,
+        "high": 0.0222
+      },
+      "mae_improvement": {
+        "gain": 0.0032,
+        "low": 0.0012,
+        "high": 0.0053
+      }
+    },
+    "air": {
+      "average_precision": 0.3722,
+      "average_precision_by_fold": [
+        0.4168,
+        0.4635,
+        0.319,
+        0.371,
+        0.2545,
+        0.2983
+      ],
+      "at_target_recall": {
+        "threshold": 44.5801,
+        "alarms": 2761,
+        "spikes": 1984,
+        "caught": 992,
+        "recall": 0.5,
+        "precision": 0.3593,
+        "episodes": 758,
+        "episodes_caught": 451
+      },
+      "mae": 10.2978,
+      "gain": {
+        "gain": 0.0059,
+        "low": 0.0015,
+        "high": 0.0102
+      },
+      "mae_improvement": {
+        "gain": 0.0009,
+        "low": -0.0009,
+        "high": 0.0028
+      }
+    },
+    "boundary_layer": {
+      "average_precision": 0.3732,
+      "average_precision_by_fold": [
+        0.4127,
+        0.4729,
+        0.3277,
+        0.3736,
+        0.2579,
+        0.304
+      ],
+      "at_target_recall": {
+        "threshold": 44.913,
+        "alarms": 2728,
+        "spikes": 1984,
+        "caught": 992,
+        "recall": 0.5,
+        "precision": 0.3636,
+        "episodes": 758,
+        "episodes_caught": 464
+      },
+      "mae": 10.2289,
+      "gain": {
+        "gain": 0.0069,
+        "low": 0.0026,
+        "high": 0.0113
+      },
+      "mae_improvement": {
+        "gain": 0.0076,
+        "low": 0.0047,
+        "high": 0.0106
+      }
+    },
+    "all": {
+      "average_precision": 0.3989,
+      "average_precision_by_fold": [
+        0.4215,
+        0.4978,
+        0.335,
+        0.4075,
+        0.2783,
+        0.3237
+      ],
+      "at_target_recall": {
+        "threshold": 45.5993,
+        "alarms": 2528,
+        "spikes": 1984,
+        "caught": 992,
+        "recall": 0.5,
+        "precision": 0.3924,
+        "episodes": 758,
+        "episodes_caught": 454
+      },
+      "mae": 10.0533,
+      "gain": {
+        "gain": 0.0326,
+        "low": 0.0215,
+        "high": 0.0433
+      },
+      "mae_improvement": {
+        "gain": 0.0246,
+        "low": 0.0194,
+        "high": 0.0297
+      }
+    }
+  },
+  "decision": {
+    "set": "all",
+    "min_gain": 0.03,
+    "min_gain_ci_low": 0.0,
+    "gain": 0.0326,
+    "low": 0.0215,
+    "high": 0.0433,
+    "weather_helps": true
+  },
+  "robustness": {
+    "gain_by_seed": {
+      "1": 0.0327,
+      "2": 0.0324,
+      "3": 0.0312,
+      "4": 0.0323
+    },
+    "gain_with_weather_from_another_year": 0.0034
+  }
+}

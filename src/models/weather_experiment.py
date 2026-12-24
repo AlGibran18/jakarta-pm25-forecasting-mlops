@@ -39,6 +39,8 @@ from src.models.train import verify_data_version
 
 REPORT_FILE = Path("docs/experiments_weather.json")
 BASELINE = "none"
+CHECK_SEEDS = (1, 2, 3, 4)
+PLACEBO_SHIFT = pd.Timedelta(days=364)  # musim dan jamnya sama, kejadian cuacanya berbeda
 
 
 def weather_variants(rules):
@@ -117,6 +119,29 @@ def evaluate(forecasts, variants, rules, n_boot=2000):
     }
 
 
+def robustness(dev, weather, folds, columns, variants, params, seed, name):
+    """Pemeriksaan tambahan setelah keputusan; tidak mengubahnya.
+
+    Kenaikan diulang dengan seed lain, lalu dengan cuaca dari tahun lain. Cuaca yang salah tahun
+    seharusnya tidak membantu; bila membantu, kenaikannya bukan berasal dari cuaca.
+    """
+    pair = {BASELINE: variants[BASELINE], name: variants[name]}
+
+    def gain(frame, number):
+        rows = validation_forecasts(frame, folds, columns, pair, params, number)
+        rows = rows[rows["pm2_5"] < EPISODE_THRESHOLD]
+        spike = rows[TARGET_COL] >= EPISODE_THRESHOLD
+        return average_precision(spike, rows[name]) - average_precision(spike, rows[BASELINE])
+
+    shifted = weather.assign(timestamp=weather["timestamp"] - PLACEBO_SHIFT)
+    placebo = dev.drop(columns=variants[name])
+    placebo = add_weather_features(placebo, shifted[shifted["timestamp"] <= dev["timestamp"].max()])
+    return {
+        "gain_by_seed": {str(number): gain(dev, number) for number in CHECK_SEEDS},
+        "gain_with_weather_from_another_year": gain(placebo, seed),
+    }
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--report", default=str(REPORT_FILE))
@@ -130,7 +155,8 @@ def main():
         "weather_md5": verify_data_version(load_weather_config()["raw"]),
     }
     dev, _ = split_test(df, config["test_start"])
-    dev = add_weather_features(dev, load_weather())
+    weather = load_weather()
+    dev = add_weather_features(dev, weather)
     folds = expanding_folds(dev, config["folds"])
     columns = feature_sets(dataset)[selected["feature_set"]]
     variants = weather_variants(rules["weather"])
@@ -142,6 +168,12 @@ def main():
         "data": data,
         **round_floats(evaluate(forecasts, variants, rules)),
     }
+    decided = report["decision"]["set"]
+    report["robustness"] = round_floats(
+        robustness(
+            dev, weather, folds, columns, variants, selected["params"], config["seed"], decided
+        )
+    )
 
     mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
     mlflow.set_experiment(f"{config['experiment']}-Spikes")

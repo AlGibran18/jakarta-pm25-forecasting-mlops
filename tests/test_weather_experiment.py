@@ -60,3 +60,43 @@ def test_every_variant_is_scored_on_the_same_past_only_rows():
     pd.testing.assert_frame_equal(
         forecasts.loc[first, ["none", "all"]], again.loc[first, ["none", "all"]]
     )
+
+
+def test_placebo_uses_weather_from_another_year(monkeypatch):
+    """Pasangan pembanding harus memakai baris yang sama, hanya cuacanya yang digeser."""
+    hours = pd.date_range("2020-01-01", periods=24 * 400, freq="h", tz="UTC")
+    weather = pd.DataFrame({"timestamp": hours, "value": np.arange(len(hours))})
+    dev = pd.DataFrame({"timestamp": hours[:100], "value": np.arange(100), "pm2_5": 10.0})
+    dev[TARGET_COL] = np.where(np.arange(100) % 2, 80.0, 20.0)
+    seen = []
+
+    def fake_forecasts(frame, folds, columns, variants, params, seed):
+        seen.append((seed, int(frame["value"].iloc[0])))
+        return frame.assign(none=0.0, all=frame[TARGET_COL])
+
+    monkeypatch.setattr(experiment, "validation_forecasts", fake_forecasts)
+    monkeypatch.setattr(
+        experiment,
+        "add_weather_features",
+        lambda df, table: df.merge(table, on="timestamp", validate="one_to_one"),
+    )
+    variants = {"none": [], "all": ["value"]}
+    result = experiment.robustness(dev, weather, None, [], variants, {}, 42, "all")
+    assert seen == [(seed, 0) for seed in experiment.CHECK_SEEDS] + [(42, 364 * 24)]
+    assert set(result["gain_by_seed"].values()) == {0.5}
+
+
+def test_published_decision_follows_the_registered_rule():
+    report = json.loads((ROOT / "docs/experiments_weather.json").read_text())
+    baseline = json.loads((ROOT / "docs/experiments_spikes.json").read_text())
+    decision, weather = report["decision"], RULES["weather"]
+    assert (decision["min_gain"], decision["min_gain_ci_low"]) == (0.03, 0.0)
+    assert decision["weather_helps"] is experiment.weather_helps(
+        decision["gain"], decision["low"], weather
+    )
+    # Tanpa cuaca, hasilnya harus sama dengan pembanding resmi.
+    assert (
+        report["variants"]["none"]["average_precision"]
+        == (baseline["methods"]["forecast"]["average_precision"])
+    )
+    assert report["data"]["features_md5"] == baseline["data"]["features_md5"]
