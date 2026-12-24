@@ -153,6 +153,7 @@ export function kpis(element, items) {
 export function bars(element, items, max, options = {}) {
   const labelWidth = 82;
   const rowHeight = options.row || 50;
+  const digits = options.digits ?? 2;
   const bottom = items.length * rowHeight;
   const { svg, width, tip } = canvas(element, bottom + (options.limits ? 22 : 0));
   const scale = (value) => (value / max) * (width - labelWidth - 54);
@@ -175,9 +176,9 @@ export function bars(element, items, max, options = {}) {
       const y = top + k * (height + 2);
       bar(group, labelWidth, y, scale(value), height, color);
       const x = labelWidth + scale(value) + 7;
-      draw(group, "text", { x, y: y + height / 2 + 4, class: "strong halo" }, num(value, 2));
+      draw(group, "text", { x, y: y + height / 2 + 4, class: "strong halo" }, num(value, digits));
     });
-    const rows = series.map(([value, color, name]) => [color, num(value, 2), name]);
+    const rows = series.map(([value, color, name]) => [color, num(value, digits), name]);
     hoverTip(group, element, tip, width, label, rows.concat(extra), index * rowHeight + 4);
   });
 }

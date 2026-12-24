@@ -46,7 +46,7 @@ Prinsip kerja yang diminta pemilik:
 | 7 | API melayani model data nyata | Selesai, PR #25, rilis v0.7.0. `/forecast` memakai `pm25-openaq` |
 | 8 | Replika dan Grafana memakai data nyata | Selesai, PR #26, rilis v0.8.0. Trafik memutar ulang data uji; `/predict` tetap demo simulasi |
 | 9 | Dashboard publik | Selesai, PR #27. Situs statis di GitHub Pages dari `dashboard/` dan `src/dashboard/build.py`. Rilis v0.9.0. Rencana lanjutan ada pada tahap 10–13 |
-| 10 | Pengatur kepekaan alarm | Direncanakan di branch `feat/alarm-tuner`, belum dikerjakan |
+| 10 | Pengatur kepekaan alarm | Branch `feat/alarm-tuner`. Alarm model terbukti lebih murah hanya bila satu jam terlewat setara 7 alarm palsu atau lebih |
 | 11 | Model berjalan di browser | Ide |
 | 12 | Prediksi lonjakan dengan data cuaca | Ide, perlu eksperimen |
 | 13 | Uji pada stasiun lain | Ide, bergantung pada ketersediaan data |
@@ -95,7 +95,7 @@ Keputusan pemilik: sumber data nyata adalah **gabungan** data historis publik (u
 - Topik repo GitHub, deskripsi singkat, dan badge CI. Bila memungkinkan, demo daring ringan atau video pendek.
 - Bagian "Keputusan desain dan batasan" yang jujur: apa yang dibangun, apa yang tidak, dan kenapa.
 
-### Tahap 10: Pengatur kepekaan alarm (langkah berikutnya)
+### Tahap 10: Pengatur kepekaan alarm
 - Tujuan: pengunjung menggeser ambang alarm dan melihat lonjakan yang tertangkap serta alarm yang salah.
 - Letak: halaman Keandalan di `dashboard/`; hitungannya di `src/dashboard/build.py`, memakai prediksi yang belum dibulatkan.
 - Isi: penggeser ambang, 294 titik lonjakan yang menyala atau padam, dan pertanyaan "satu lonjakan terlewat setara berapa alarm palsu?".
@@ -103,7 +103,7 @@ Keputusan pemilik: sumber data nyata adalah **gabungan** data historis publik (u
 - Batasan: hanya simulasi keputusan pada data uji, tidak dipakai untuk memilih model atau ambang produksi.
 - Selesai bila: hasil pada ambang 55 sama dengan model card (18 dari 294), tes dan pemeriksaan browser hijau, dokumentasi diperbarui, rilis v0.10.0.
 
-### Tahap 11: Model berjalan di browser
+### Tahap 11: Model berjalan di browser (langkah berikutnya)
 - Tujuan: "Bagaimana kalau?"; pengunjung mengubah nilai PM2.5 atau jam, lalu prakiraan dan panorama berubah tanpa server.
 - Cara: ekspor pohon XGBoost ke JSON dan jalankan dengan JavaScript sendiri, atau ONNX Runtime Web. Bandingkan ukuran berkasnya dulu.
 - Selesai bila: hasil JavaScript sama dengan Python pada seluruh data uji dalam toleransi yang ditetapkan di awal.

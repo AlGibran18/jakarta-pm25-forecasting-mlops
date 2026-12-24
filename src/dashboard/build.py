@@ -28,6 +28,8 @@ TOLERANCE = 0.02  # µg/m³; sama dengan tes yang mencocokkan pelatihan ulang de
 DIRECTION_CHANGE = 5  # µg/m³; perubahan yang cukup besar untuk dinilai arahnya
 HISTORY_HOURS = 48
 OUTCOME_LEVELS = [0, 15, 35, 55, np.inf]
+ALARM_THRESHOLDS = range(10, 101)  # µg/m³; ambang yang bisa dicoba pengunjung
+MISS_COSTS = range(1, 21)  # satu jam tinggi terlewat setara berapa alarm palsu
 FORECAST_LEVELS = [0, 15, 25, 35, 55, np.inf]
 FEATURE_GROUPS = {
     "now": ["pm2_5"],
@@ -81,6 +83,83 @@ def spike_report(frame, limit=EPISODE_THRESHOLD):
             "false": int((alarm & ~high).sum()),
             "new": int((alarm & new).sum()),
         }
+    return result
+
+
+def caught_with_alarms(score, caught, count):
+    """Tangkapan rata-rata bila `count` alarm diberikan pada nilai tertinggi.
+
+    Pengukuran sering bernilai sama. Jam yang seri dihitung sebagian, bukan dipilih sembarang.
+    """
+    if count == 0:
+        return 0.0
+    cutoff = np.sort(score)[-count]
+    above, tied = score > cutoff, score == cutoff
+    share = (count - above.sum()) / tied.sum()
+    return float(caught[above].sum() + share * caught[tied].sum())
+
+
+def alarm_tradeoff(frame, limit=EPISODE_THRESHOLD, thresholds=ALARM_THRESHOLDS):
+    """Hasil alarm pada setiap ambang, dibanding alarm dari nilai sekarang.
+
+    `matched` memberi persistence jumlah alarm yang sama dengan model, supaya adil. Ini simulasi
+    keputusan pada data uji; hasilnya tidak dipakai untuk memilih model atau ambang produksi.
+    """
+    high = (frame["y"] >= limit).to_numpy()
+    new = high & (frame["now"] < limit).to_numpy()
+    result: dict = {"thresholds": list(thresholds)}
+    for name, column in (("model", "p"), ("persistence", "now")):
+        alarms = [frame[column].to_numpy() >= threshold for threshold in thresholds]
+        result[name] = {
+            "alarms": [int(alarm.sum()) for alarm in alarms],
+            "hit": [int((alarm & high).sum()) for alarm in alarms],
+            "new": [int((alarm & new).sum()) for alarm in alarms],
+        }
+    now, counts = frame["now"].to_numpy(), result["model"]["alarms"]
+    result["matched"] = {
+        "hit": rounded(caught_with_alarms(now, high, count) for count in counts),
+        "new": rounded(caught_with_alarms(now, new, count) for count in counts),
+    }
+    return result
+
+
+def alarm_savings(
+    frame, limit=EPISODE_THRESHOLD, thresholds=ALARM_THRESHOLDS, costs=MISS_COSTS, n_boot=2000
+):
+    """Penghematan alarm model terhadap alarm nilai sekarang, keduanya pada ambang termurahnya.
+
+    Rentang 95% diambil ulang per minggu seperti skill MAE. Ambang dipilih ulang pada setiap
+    sampel, sehingga keberuntungan memilih ambang ikut terhitung.
+    """
+    high = (frame["y"] >= limit).to_numpy()[:, None]
+    week = pd.factorize((frame["h"] // 24 + 3) // 7)[0]
+    weeks = week.max() + 1
+    steps = np.array(list(thresholds))
+
+    def weekly(column):
+        alarm = frame[column].to_numpy()[:, None] >= steps
+        false, missed = np.zeros((weeks, len(steps))), np.zeros((weeks, len(steps)))
+        np.add.at(false, week, alarm & ~high)
+        np.add.at(missed, week, ~alarm & high)
+        return false, missed
+
+    model, current = weekly("p"), weekly("now")
+    rng = np.random.default_rng(42)
+    draws = rng.multinomial(weeks, np.full(weeks, 1 / weeks), size=n_boot)
+    result = []
+    for cost in costs:
+        ours, theirs = (false + cost * missed for false, missed in (model, current))
+        samples = 1 - (draws @ ours).min(axis=1) / (draws @ theirs).min(axis=1)
+        low, upper = np.quantile(samples, [0.025, 0.975])
+        saving = 1 - ours.sum(axis=0).min() / theirs.sum(axis=0).min()
+        result.append(
+            {
+                "cost": cost,
+                "saving": round(float(saving), 4),
+                "low": round(float(low), 4),
+                "high": round(float(upper), 4),
+            }
+        )
     return result
 
 
@@ -174,6 +253,8 @@ def dashboard_data(forecaster, config, published):
         },
         "events": notable_events(frame),
         "spikes": spike_report(frame),
+        "alarm": alarm_tradeoff(frame),
+        "savings": alarm_savings(frame),
         "direction": direction_accuracy(frame),
         "by_outcome": error_by_level(OUTCOME_LEVELS, frame["y"], frame),
         "by_forecast": error_by_level(FORECAST_LEVELS, frame["p"], frame),

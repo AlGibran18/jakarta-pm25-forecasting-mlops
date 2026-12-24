@@ -218,6 +218,11 @@ def test_dashboard_shows_the_evaluated_predictions(store, station, tmp_path):
     assert all(readings[data["h"][i]] == data["now"][i] for i in data["quiz"])
     assert set(data["events"]) == {"miss", "caught", "drop", "false"}
     # Pernyataan pada halaman Keandalan dan model card.
+    at_limit = data["alarm"]["thresholds"].index(data["spikes"]["limit"])
+    assert data["alarm"]["model"]["new"][at_limit] == data["spikes"]["model"]["new"]
+    savings = {entry["cost"]: entry for entry in data["savings"]}
+    assert savings[1]["saving"] < 0 < savings[10]["low"]
+    assert savings[5]["low"] < 0 < savings[5]["high"]
     assert all(level["model"] < level["persistence"] for level in data["by_forecast"])
     better = [level["model"] < level["persistence"] for level in data["by_outcome"]]
     assert better == [False, True, True, False]

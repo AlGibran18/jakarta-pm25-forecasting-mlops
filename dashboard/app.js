@@ -1,4 +1,5 @@
 // Titik masuk: muat data, pilih halaman dari alamat (#/...), dan ganti bahasa.
+import { createAlarm } from "./alarm.js";
 import { createForecast } from "./forecast.js";
 import { createQuiz } from "./quiz.js";
 import { renderMonitoring, renderReliability, renderSystem } from "./reports.js";
@@ -14,10 +15,14 @@ async function start() {
   const readings = new Map(data.readings.h.map((hour, i) => [hour, data.readings.v[i]]));
   const forecast = createForecast(data, readings);
   const quiz = createQuiz(data, readings);
+  const alarm = createAlarm(data);
   const pages = {
     prakiraan: forecast.render,
     tebak: quiz.render,
-    keandalan: () => renderReliability(data),
+    keandalan: () => {
+      renderReliability(data);
+      alarm.render();
+    },
     pemantauan: renderMonitoring,
     sistem: () => renderSystem(data),
   };

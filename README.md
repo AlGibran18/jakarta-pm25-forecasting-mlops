@@ -32,7 +32,7 @@ Sistem yang memprediksi PM2.5 Jakarta **tiga jam ke depan**, lengkap dengan data
 Pengunjung menebak PM2.5 tiga jam lagi dan dibandingkan dengan model. Halaman lainnya:
 
 - **Prakiraan:** memutar ulang data uji jam demi jam, dengan interval 90%, alasan prakiraan, dan kegagalan terburuk model.
-- **Keandalan:** menunjukkan kapan model bisa dipercaya dan kapan tidak.
+- **Keandalan:** menunjukkan kapan model bisa dipercaya. Pengunjung dapat mengatur kepekaan alarm dan harga satu jam yang terlewat, lalu melihat apakah model benar-benar membantu.
 - **Pemantauan:** membaca laporan drift mingguan terbaru.
 
 Dashboard memutar ulang data 2022–2025, **bukan kondisi udara saat ini**, dan kabut pada panoramanya adalah ilustrasi.
@@ -49,7 +49,9 @@ Data uji: Januari 2022 – April 2025, 5.700 baris.
 
 Galat model **9,6% lebih kecil** daripada persistence (rentang 95%: 6,9% – 12,1%).
 
-**Kapan model kalah.** Saat PM2.5 mencapai 55 µg/m³ atau lebih, model lebih buruk daripada persistence (MAE 21,98 dibanding 20,36) dan cenderung memprediksi terlalu rendah. Model juga kalah saat udara ternyata di bawah 15 µg/m³ (7,69 dibanding 6,52). Rinciannya ada di [model card](docs/model_card.md).
+**Kapan model kalah.** Saat PM2.5 mencapai 55 µg/m³ atau lebih, model lebih buruk daripada persistence (MAE 21,98 dibanding 20,36) dan cenderung memprediksi terlalu rendah. Model juga kalah saat udara ternyata di bawah 15 µg/m³ (7,69 dibanding 6,52).
+
+**Kapan model berguna sebagai alarm.** Hanya bila satu jam tinggi yang terlewat dianggap setara sekitar 7 alarm palsu atau lebih. Di bawah itu, keunggulannya atas alarm dari nilai sekarang belum terbukti. Rinciannya ada di [model card](docs/model_card.md).
 
 ## Arsitektur
 
@@ -82,7 +84,7 @@ GitHub Actions menjalankan seluruh alur: lint, tes, uji Docker, pelatihan, evalu
 | Rilis model terkendali | MLflow Model Registry dengan [gerbang kualitas](configs/thresholds.yaml) |
 | Penyajian | [`POST /forecast`](src/api/app.py) memakai kode fitur yang sama dengan pelatihan; tiga replika MLflow Models |
 | Pemantauan dan pelatihan ulang | PSI dan KS terhadap musim yang sama, [champion–challenger](docs/live_pipeline.md), dan rollback |
-| Pengujian | 185 tes dengan cakupan minimal 80%, mypy, pemindaian image dengan Trivy, dan pemeriksaan dashboard di Chrome |
+| Pengujian | 188 tes dengan cakupan minimal 80%, mypy, pemindaian image dengan Trivy, dan pemeriksaan dashboard di Chrome |
 
 Salah satu tes melatih ulang model data nyata dan mencocokkan hasilnya dengan angka yang dipublikasikan.
 

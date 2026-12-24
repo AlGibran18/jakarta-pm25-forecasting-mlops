@@ -230,13 +230,24 @@
         <div class="grid g4" id="reliability-kpis"></div>
         <div class="grid gl">
           <div class="card">
-            <h2 id="spike-title"></h2>
+            <p class="eyebrow" data-en="What if it were an alarm?">
+              Seandainya dipakai sebagai alarm
+            </p>
+            <h2 id="spike-title" aria-live="polite"></h2>
             <p class="sub" id="spike-note"></p>
+            <div class="ctl tuner">
+              <label for="threshold" data-en="Raise an alarm when the forecast is"
+                >Bunyikan alarm bila prakiraan</label
+              ><input type="range" id="threshold" step="1" /><output
+                id="threshold-value"
+                for="threshold"
+              ></output>
+            </div>
             <div class="dots" id="dots" role="img"></div>
             <p class="legend">
               <span
                 ><i class="kd" style="background: var(--model)"></i
-                ><span data-en="Seen by the forecast">Terbaca oleh prakiraan</span></span
+                ><span data-en="Caught by the model">Tertangkap oleh model</span></span
               ><span
                 ><i class="kd" style="background: var(--missed)"></i
                 ><span data-en="Missed">Terlewat</span></span
@@ -245,38 +256,41 @@
             <div class="scroll" id="alarm"></div>
             <p
               class="note"
-              data-en="The top of the range catches nearly everything, but most of its alarms are false. Use it as a prompt to check, not as a warning."
+              data-en="“Current value” raises the same number of alarms, on the hours with the highest PM2.5 at that moment."
             >
-              Batas atas menangkap hampir semuanya, tetapi sebagian besar alarmnya salah. Pakai
-              sebagai tanda untuk memeriksa, bukan peringatan.
+              “Nilai sekarang” membunyikan alarm dengan jumlah yang sama, pada jam yang PM2.5-nya
+              paling tinggi saat itu.
             </p>
           </div>
           <div class="card">
-            <h2 data-en="Suitable use">Cocok dipakai untuk apa?</h2>
-            <ul class="use">
-              <li>
-                <span class="pill good">✓ <span data-en="Yes">Cocok</span></span>
-                <span id="direction"></span>
-              </li>
-              <li>
-                <span class="pill good">✓ <span data-en="Yes">Cocok</span></span>
-                <span data-en="Planning with a range rather than a single number"
-                  >Merencanakan dengan rentang, bukan satu angka</span
-                >
-              </li>
-              <li>
-                <span class="pill crit">✕ <span data-en="No">Jangan</span></span>
-                <span data-en="Health alerts or official warnings"
-                  >Peringatan kesehatan atau peringatan resmi</span
-                >
-              </li>
-              <li>
-                <span class="pill crit">✕ <span data-en="No">Jangan</span></span>
-                <span data-en="Areas far from this station"
-                  >Wilayah yang jauh dari stasiun ini</span
-                >
-              </li>
-            </ul>
+            <p class="eyebrow" data-en="How much does a missed high hour cost?">
+              Seberapa mahal satu jam tinggi yang terlewat?
+            </p>
+            <h2 id="cost-title" aria-live="polite"></h2>
+            <div class="ctl tuner">
+              <label for="cost" data-en="One missed hour costs as much as"
+                >Satu jam terlewat setara</label
+              ><input type="range" id="cost" min="1" max="20" step="1" /><output
+                id="cost-value"
+                for="cost"
+              ></output>
+            </div>
+            <p id="cost-result"></p>
+            <div class="plot" id="cost-chart"></div>
+            <p
+              class="legend"
+              data-en="Total cost on the test data, counted in false alarms. Lower is better."
+            >
+              Total kerugian pada data uji, dihitung dalam alarm palsu. Makin kecil makin baik.
+            </p>
+            <div class="ctl"><button id="use-threshold"></button></div>
+            <p
+              class="note"
+              data-en="This only simulates a decision on past data. It does not change the model, and it is not a warning tool."
+            >
+              Ini hanya simulasi keputusan pada data lama. Modelnya tidak berubah, dan ini bukan
+              alat peringatan.
+            </p>
           </div>
         </div>
         <div class="grid g2">
@@ -312,10 +326,39 @@
             <div class="plot" id="by-outcome"></div>
           </div>
         </div>
-        <div class="card" style="margin-top: 16px">
-          <h2 data-en="Results by year">Hasil per tahun</h2>
-          <div class="scroll" id="years"></div>
-          <p class="note" id="years-note"></p>
+        <div class="grid gl">
+          <div class="card">
+            <h2 data-en="Results by year">Hasil per tahun</h2>
+            <div class="scroll" id="years"></div>
+            <p class="note" id="years-note"></p>
+          </div>
+          <div class="card">
+            <h2 data-en="Suitable use">Cocok dipakai untuk apa?</h2>
+            <ul class="use">
+              <li>
+                <span class="pill good">✓ <span data-en="Yes">Cocok</span></span>
+                <span id="direction"></span>
+              </li>
+              <li>
+                <span class="pill good">✓ <span data-en="Yes">Cocok</span></span>
+                <span data-en="Planning with a range rather than a single number"
+                  >Merencanakan dengan rentang, bukan satu angka</span
+                >
+              </li>
+              <li>
+                <span class="pill crit">✕ <span data-en="No">Jangan</span></span>
+                <span data-en="Health alerts or official warnings"
+                  >Peringatan kesehatan atau peringatan resmi</span
+                >
+              </li>
+              <li>
+                <span class="pill crit">✕ <span data-en="No">Jangan</span></span>
+                <span data-en="Areas far from this station"
+                  >Wilayah yang jauh dari stasiun ini</span
+                >
+              </li>
+            </ul>
+          </div>
         </div>
       </section>
 

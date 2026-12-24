@@ -44,7 +44,7 @@ export function renderReliability({ test, spikes, direction, by_forecast, by_out
       L("target 90%", "target 90%"),
     ],
     [
-      L("Lonjakan baru tertangkap", "New spikes caught"),
+      L(`Lonjakan baru pada ambang ${spikes.limit}`, `New spikes at threshold ${spikes.limit}`),
       count(spikes.model.new),
       L(`dari ${count(spikes.new)}`, `of ${count(spikes.new)}`),
       "crit",
@@ -56,39 +56,6 @@ export function renderReliability({ test, spikes, direction, by_forecast, by_out
     `${count(rows)} hours from one Central Jakarta station, January 2022 to April 2025. None were used to choose the model.`,
   );
 
-  const caught = L(
-    `Dari ${count(spikes.new)} lonjakan baru, ${count(spikes.model.new)} yang terbaca`,
-    `Of ${count(spikes.new)} new spikes, it saw ${count(spikes.model.new)}`,
-  );
-  $("spike-title").textContent = caught;
-  $("spike-note").textContent = L(
-    `Ada ${count(spikes.high)} jam dengan PM2.5 ≥ ${spikes.limit}. Pada ${count(spikes.new)} di antaranya, tiga jam sebelumnya masih di bawah ${spikes.limit}. Setiap titik di bawah adalah satu jam seperti itu.`,
-    `PM2.5 reached ${spikes.limit} or more in ${count(spikes.high)} hours. In ${count(spikes.new)} of them it was still below ${spikes.limit} three hours earlier. Each dot below is one such hour.`,
-  );
-  $("dots").setAttribute("aria-label", caught);
-  $("dots").replaceChildren(
-    ...Array.from({ length: spikes.new }, (_, k) => html("i", k < spikes.model.new ? "on" : "")),
-  );
-  const alarms = [
-    [L("prakiraan ≥ 55", "forecast ≥ 55"), spikes.model],
-    [L("batas atas ≥ 55", "range top ≥ 55"), spikes.upper],
-    [L("sekarang ≥ 55", "now ≥ 55"), spikes.persistence],
-  ];
-  table(
-    $("alarm"),
-    [
-      L("Alarm bila…", "Alarm when…"),
-      L("Tertangkap", "Caught"),
-      L("Lonjakan baru", "New spikes"),
-      L("Alarm salah", "False alarms"),
-    ],
-    alarms.map(([label, alarm]) => [
-      label,
-      `${count(alarm.hit)} (${percent(alarm.hit / spikes.high, 0)})`,
-      `${count(alarm.new)} / ${count(spikes.new)}`,
-      `${count(alarm.false)} / ${count(alarm.alarms)}`,
-    ]),
-  );
   $("direction").textContent = L(
     `Membaca arah: benar ${percent(direction.accuracy, 0)} saat perubahan yang diprakirakan lebih dari ${direction.change} µg/m³`,
     `Reading the direction: right ${percent(direction.accuracy, 0)} of the time when the forecast change exceeds ${direction.change} µg/m³`,

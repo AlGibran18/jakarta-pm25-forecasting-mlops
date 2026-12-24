@@ -2,6 +2,20 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan nomor versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.10.0] - 2026-12-24
+
+Pengatur kepekaan alarm di dashboard publik.
+
+### Ditambahkan
+
+- Penggeser ambang alarm yang menunjukkan lonjakan baru yang tertangkap, dibanding alarm dari nilai sekarang pada jumlah alarm yang sama.
+- Penggeser harga satu jam tinggi yang terlewat, dengan ambang termurah dan rentang 95% dari penghematannya.
+
+### Batasan yang diketahui
+
+- Alarm model terbukti lebih murah daripada alarm dari nilai sekarang hanya bila satu jam yang terlewat setara 7 alarm palsu atau lebih.
+- Ini simulasi keputusan pada data uji, bukan alat peringatan.
+
 ## [0.9.0] - 2026-12-24
 
 Dashboard publik di [GitHub Pages](https://algibran18.github.io/jakarta-pm25-forecasting-mlops/).
