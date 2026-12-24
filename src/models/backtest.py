@@ -95,7 +95,7 @@ def spike_rows(df, limit=EPISODE_THRESHOLD):
 
 
 def _precision_curve(score):
-    """Urutan skor menurun dan posisi terakhir setiap nilai skor, agar nilai seri dihitung bersama."""
+    """Urutan skor menurun dan posisi terakhir setiap nilai, agar skor seri dihitung bersama."""
     order = np.argsort(-score, kind="stable")
     ranked = score[order]
     return order, np.flatnonzero(np.append(ranked[1:] != ranked[:-1], True))

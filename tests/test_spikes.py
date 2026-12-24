@@ -13,6 +13,7 @@ from src.models.backtest import (
     alarm_report,
     average_precision,
     bootstrap_average_precision_gain,
+    expanding_folds,
     spike_episodes,
     spike_rows,
     threshold_for_recall,
@@ -110,6 +111,31 @@ def test_forward_threshold_ignores_the_fold_it_is_tested_on(scores):
     after = spikes.forward_check(changed, episodes, 0.5)
     assert [row["threshold"] for row in after] == [row["threshold"] for row in before]
     assert after[-1]["alarms"] > before[-1]["alarms"]
+
+
+def test_scores_do_not_depend_on_later_data():
+    rng = np.random.default_rng(2)
+    timestamp = pd.Series(pd.date_range("2020-01-01", periods=2400, freq="h", tz="UTC"))
+    dev = pd.DataFrame(
+        {
+            "timestamp": timestamp,
+            "target_timestamp": timestamp + pd.Timedelta(hours=3),
+            "pm2_5": rng.uniform(5, 80, 2400),
+            TARGET_COL: rng.uniform(5, 80, 2400),
+        }
+    )
+    dates = [["2020-02-01", "2020-03-01"], ["2020-03-01", "2020-04-01"]]
+    small = {"n_estimators": 5, "max_depth": 2}
+
+    def first_fold(frame):
+        folds = expanding_folds(frame, dates)
+        scores = spikes.score_validation(frame, folds, ["pm2_5"], small, small, 42)
+        assert (scores["current_value"] < 55).all()
+        return scores[scores["fold"] == 1].drop(columns="spike")
+
+    changed = dev.copy()
+    changed.loc[changed["timestamp"] >= "2020-02-01", TARGET_COL] = 500.0
+    pd.testing.assert_frame_equal(first_fold(dev), first_fold(changed))
 
 
 def test_report_ranks_the_informative_score_first(scores):

@@ -176,9 +176,7 @@ def main():
         json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n", encoding="utf-8"
     )
     with open(args.alarm, "w", encoding="utf-8") as f:
-        f.write(
-            "# Dihasilkan oleh `python -m src.models.spikes`; hanya data validasi.\n"
-        )
+        f.write("# Dihasilkan oleh `python -m src.models.spikes`; hanya data validasi.\n")
         f.write("# Ambang prakiraan untuk peringatan lonjakan. Bukan dasar peringatan kesehatan.\n")
         yaml.safe_dump(alarm, f, sort_keys=False)
     for name, values in result["methods"].items():
