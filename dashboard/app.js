@@ -4,6 +4,7 @@ import { createForecast } from "./forecast.js";
 import { createQuiz } from "./quiz.js";
 import { renderMonitoring, renderReliability, renderStudy, renderSystem } from "./reports.js";
 import { $, lang } from "./ui.js";
+import { createWhatIf } from "./whatif.js";
 
 const translated = [...document.querySelectorAll("[data-en]")];
 for (const element of translated) element.dataset.id = element.textContent;
@@ -15,10 +16,12 @@ async function start() {
   const readings = new Map(data.readings.h.map((hour, i) => [hour, data.readings.v[i]]));
   const forecast = createForecast(data, readings);
   const quiz = createQuiz(data, readings);
+  const whatIf = createWhatIf(data, readings);
   const alarm = createAlarm(data);
   const pages = {
     prakiraan: forecast.render,
     tebak: quiz.render,
+    coba: whatIf.render,
     keandalan: () => {
       renderReliability(data);
       renderStudy(data);

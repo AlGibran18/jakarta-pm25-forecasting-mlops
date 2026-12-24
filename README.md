@@ -32,6 +32,7 @@ Sistem yang memprediksi PM2.5 Jakarta **tiga jam ke depan**, lengkap dengan data
 Pengunjung menebak PM2.5 tiga jam lagi dan dibandingkan dengan model. Halaman lainnya:
 
 - **Prakiraan:** memutar ulang data uji jam demi jam, dengan interval 90%, alasan prakiraan, dan kegagalan terburuk model.
+- **Bagaimana kalau?:** pengunjung mengubah PM2.5, riwayat 24 jam, jam, atau bulan, lalu model yang sama dengan produksi menghitung ulang **di browser, tanpa server**. CI memastikan hasilnya sama dengan Python, dengan selisih paling besar 0,001 µg/m³.
 - **Keandalan:** menunjukkan kapan model bisa dipercaya. Pengunjung dapat mengatur kepekaan alarm dan harga satu jam yang terlewat, lalu melihat apakah model benar-benar membantu.
 - **Pemantauan:** membaca laporan drift mingguan terbaru.
 

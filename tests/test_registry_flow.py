@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import mlflow
+import numpy as np
 import pandas as pd
 import pytest
 import yaml
@@ -198,9 +199,25 @@ def test_real_model_reproduces_published_report(station):
     assert station.report["gate"]["passed"]
 
 
+def walk_trees(trees, row):
+    """Cara menelusuri pohon yang sama dengan dashboard/model.js."""
+    sums, root = list(trees["base"]), 0
+    for size, output in zip(trees["sizes"], trees["output"], strict=True):
+        node = root
+        while trees["left"][node] >= 0:
+            value = row[trees["feature"][node]]
+            limit = np.float32(trees["value"][node])
+            go_left = trees["missing_left"][node] if np.isnan(value) else value < limit
+            node = root + trees["left"][node] + (0 if go_left else 1)
+        sums[output] += trees["value"][node]
+        root += size
+    return sums
+
+
 def test_dashboard_shows_the_evaluated_predictions(store, station, tmp_path):
     """Angka di halaman publik berasal dari model yang dinilai dan pengukuran asli."""
-    dashboard.build(tmp_path, store.uri)
+    reference_file = tmp_path / "reference.json"
+    dashboard.build(tmp_path, store.uri, reference_file)
     data = json.loads((tmp_path / "data.json").read_text())
     published = json.loads(Path(train_openaq.REPORT_FILE).read_text())
     assert (tmp_path / "index.html").exists()
@@ -212,6 +229,19 @@ def test_dashboard_shows_the_evaluated_predictions(store, station, tmp_path):
     for values, predicted in zip(parts, data["p"], strict=True):
         # Pembulatan satu desimal pada enam angka; prediksi negatif dipotong menjadi nol.
         assert max(0, data["base"] + sum(values)) == pytest.approx(predicted, abs=0.36)
+
+    # Pohon yang dikirim ke browser menghasilkan prediksi yang sama dengan modelnya.
+    exported = json.loads((tmp_path / "model.json").read_text())
+    reference = json.loads(reference_file.read_text())
+    assert reference["hours"] == data["h"]
+    assert len(reference["edits"]) == len(reference["edits_expected"])
+    _, test, _ = dashboard.load_test(dashboard.load_config())
+    rows = test[exported["features"]].iloc[::100].to_numpy(dtype=np.float32)
+    for row, expected in zip(rows, reference["expected"][::100], strict=True):
+        low, high = sorted(walk_trees(exported["interval"], row))
+        point = walk_trees(exported["point"], row)[0]
+        result = [max(0, point), max(0, low - exported["margin"]), high + exported["margin"]]
+        assert result == pytest.approx(expected, abs=0.001)
 
     readings = dict(zip(data["readings"]["h"], data["readings"]["v"], strict=True))
     assert all(readings[h + 3] == y for h, y in zip(data["h"], data["y"], strict=True))

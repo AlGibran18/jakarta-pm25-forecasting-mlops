@@ -2,6 +2,16 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan nomor versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.12.0] - 2026-12-24
+
+Model berjalan langsung di browser.
+
+### Ditambahkan
+
+- Halaman "Bagaimana kalau?" di dashboard: pengunjung mengubah PM2.5 sekarang, riwayat 24 jam, jam, atau bulan, lalu prakiraan dan rentang 90% dihitung ulang tanpa server.
+- Grafik reaksi prakiraan terhadap setiap nilai PM2.5 sekarang, termasuk batas saat prakiraan berhenti naik.
+- Pemeriksaan di CI bahwa model browser sama dengan Python pada seluruh data uji dan 300 contoh angka yang diubah.
+
 ## [0.11.0] - 2026-12-24
 
 Percobaan peringatan lonjakan dan data cuaca.
