@@ -2,6 +2,7 @@
 
 import re
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -30,6 +31,39 @@ def test_spike_report_counts_new_spikes_and_false_alarms(frame):
     assert report["upper"] == {"alarms": 3, "hit": 2, "false": 1, "new": 2}
     # Persistence tidak mungkin menangkap lonjakan baru: nilainya sekarang masih rendah.
     assert report["persistence"] == {"alarms": 1, "hit": 1, "false": 0, "new": 0}
+
+
+def test_equal_alarm_count_shares_tied_readings():
+    score = np.array([50.0, 40.0, 40.0, 40.0, 10.0])
+    caught = np.array([True, True, False, False, True])
+    assert build.caught_with_alarms(score, caught, 0) == 0
+    assert build.caught_with_alarms(score, caught, 1) == 1
+    # Dua dari tiga jam yang seri diberi alarm; satu di antaranya jam tinggi.
+    assert build.caught_with_alarms(score, caught, 3) == pytest.approx(1 + 2 / 3)
+    assert build.caught_with_alarms(score, caught, 5) == 3
+
+
+def test_alarm_tradeoff_agrees_with_spike_report(frame):
+    curve = build.alarm_tradeoff(frame, thresholds=[35, 55])
+    report = build.spike_report(frame)["model"]
+    assert {name: values[1] for name, values in curve["model"].items()} == {
+        name: report[name] for name in ("alarms", "hit", "new")
+    }
+    assert curve["model"]["hit"] == [2, 1]
+    assert curve["matched"]["hit"] == [2.0, 1.0]
+
+
+def test_savings_report_uncertainty_and_favour_the_better_alarm():
+    hours = np.arange(0, 24 * 7 * 30, 6)
+    y = np.where(hours % 24 == 0, 80.0, 20.0)
+    frame = pd.DataFrame({"h": hours, "y": y, "p": y, "now": np.full(len(y), 60.0)})
+    frame.loc[::9, "p"] = 60.0
+    better, worse = "p", "now"
+    result = build.alarm_savings(frame, costs=[1, 10], n_boot=200)
+    assert [entry["cost"] for entry in result] == [1, 10]
+    assert all(0 < entry["low"] <= entry["saving"] <= entry["high"] for entry in result)
+    swapped = frame.rename(columns={better: worse, worse: better})
+    assert all(e["high"] < 0 for e in build.alarm_savings(swapped, costs=[1, 10], n_boot=200))
 
 
 def test_direction_ignores_small_predicted_changes(frame):

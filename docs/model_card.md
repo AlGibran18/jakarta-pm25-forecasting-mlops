@@ -55,6 +55,26 @@ Pada 294 dari 563 jam itu, PM2.5 tiga jam sebelumnya masih di bawah 55. Lonjakan
 
 Batas atas interval menangkap hampir semuanya, tetapi sebagian besar alarmnya salah.
 
+### Ambang lain dan harga jam yang terlewat
+
+Ambang prakiraan yang lebih rendah menangkap lebih banyak lonjakan dengan lebih banyak alarm palsu. Pada jumlah alarm yang sama, alarm dari nilai sekarang kira-kira setara untuk jam tinggi, tetapi lebih jarang menangkap lonjakan baru:
+
+| Ambang prakiraan | Alarm | Jam tinggi: model / nilai sekarang | Lonjakan baru: model / nilai sekarang |
+| ---: | ---: | ---: | ---: |
+| 55 | 249 | 132 / 145 | 18 / 0 |
+| 45 | 867 | 343 / 360 | 115 / 91 |
+| 35 | 1.842 | 514 / 494 | 245 / 225 |
+
+Apakah model membantu bergantung pada harga satu jam tinggi yang terlewat. Kedua alarm dibandingkan pada ambang termurahnya masing-masing, dengan rentang 95% dari bootstrap mingguan:
+
+| Satu jam terlewat setara | Penghematan model | Rentang 95% | Kesimpulan |
+| --- | ---: | ---: | --- |
+| 1 alarm palsu | −6% | −14% sampai 3% | Belum pasti, cenderung kalah |
+| 5 alarm palsu | 4% | −4% sampai 11% | Belum pasti |
+| 10 alarm palsu | 12% | 4% sampai 18% | Model membantu |
+
+Pada harga 7 alarm palsu atau lebih, seluruh rentangnya di atas nol. Ini simulasi keputusan pada data uji: ambang termurahnya dipilih dari data yang sama, tidak dipakai untuk mengubah model, dan bukan dasar peringatan kesehatan.
+
 ## Kelemahan kedua: udara sangat bersih
 
 Pada 1.426 baris dengan PM2.5 aktual di bawah 15 µg/m³, MAE model 7,69 dan persistence 6,52. Model unggul pada rentang 15–55. Bila baris dikelompokkan menurut prakiraan, yang sudah diketahui saat prakiraan dibuat, model unggul di semua tingkat.

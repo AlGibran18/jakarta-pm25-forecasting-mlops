@@ -43,6 +43,19 @@ def check_pages(browser, url, output):
         page.close()
 
 
+def check_alarm(browser, url):
+    page = browser.new_page()
+    page.goto(f"{url}#/keandalan")
+    lit = page.locator("#dots .on")
+    before = lit.count()
+    page.fill("#threshold", "35")
+    assert lit.count() > before, "ambang lebih rendah harus menangkap lebih banyak lonjakan"
+    page.fill("#cost", "20")
+    page.click("#use-threshold")
+    assert page.is_disabled("#use-threshold")
+    page.close()
+
+
 def check_quiz(browser, url):
     page = browser.new_page()
     page.goto(f"{url}#/tebak")
@@ -72,9 +85,10 @@ def main():
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome")
         check_pages(browser, url, output)
+        check_alarm(browser, url)
         check_quiz(browser, url)
         browser.close()
-    print(f"[OK] {len(PAGES)} halaman, {len(SIZES)} ukuran layar, 2 bahasa, dan permainan tebak")
+    print(f"[OK] {len(PAGES)} halaman, {len(SIZES)} ukuran layar, 2 bahasa, alarm, dan tebakan")
 
 
 if __name__ == "__main__":

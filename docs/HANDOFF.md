@@ -45,7 +45,11 @@ Prinsip kerja yang diminta pemilik:
 | 6 | Presentasi portofolio | Selesai, PR #22, rilis v0.5.0 |
 | 7 | API melayani model data nyata | Selesai, PR #25, rilis v0.7.0. `/forecast` memakai `pm25-openaq` |
 | 8 | Replika dan Grafana memakai data nyata | Selesai, PR #26, rilis v0.8.0. Trafik memutar ulang data uji; `/predict` tetap demo simulasi |
-| 9 | Dashboard publik | Selesai, PR #27. Situs statis di GitHub Pages dari `dashboard/` dan `src/dashboard/build.py`. Berikutnya: pengatur kepekaan alarm, lalu model yang berjalan di browser |
+| 9 | Dashboard publik | Selesai, PR #27. Situs statis di GitHub Pages dari `dashboard/` dan `src/dashboard/build.py`. Rilis v0.9.0. Rencana lanjutan ada pada tahap 10–13 |
+| 10 | Pengatur kepekaan alarm | Branch `feat/alarm-tuner`. Alarm model terbukti lebih murah hanya bila satu jam terlewat setara 7 alarm palsu atau lebih |
+| 11 | Model berjalan di browser | Ide |
+| 12 | Prediksi lonjakan dengan data cuaca | Ide, perlu eksperimen |
+| 13 | Uji pada stasiun lain | Ide, bergantung pada ketersediaan data |
 
 Cara memeriksa tahap 1: `git log --oneline -5`, `ls Makefile pyproject.toml requirements-lint.txt`, lalu `make check` setelah `make install` dan `make data`.
 
@@ -90,6 +94,31 @@ Keputusan pemilik: sumber data nyata adalah **gabungan** data historis publik (u
 - Tangkapan layar dan GIF demo harus dari sistem yang benar-benar berjalan. Minta pemilik bila perlu menjalankan lokal.
 - Topik repo GitHub, deskripsi singkat, dan badge CI. Bila memungkinkan, demo daring ringan atau video pendek.
 - Bagian "Keputusan desain dan batasan" yang jujur: apa yang dibangun, apa yang tidak, dan kenapa.
+
+### Tahap 10: Pengatur kepekaan alarm
+- Tujuan: pengunjung menggeser ambang alarm dan melihat lonjakan yang tertangkap serta alarm yang salah.
+- Letak: halaman Keandalan di `dashboard/`; hitungannya di `src/dashboard/build.py`, memakai prediksi yang belum dibulatkan.
+- Isi: penggeser ambang, 294 titik lonjakan yang menyala atau padam, dan pertanyaan "satu lonjakan terlewat setara berapa alarm palsu?".
+- Pembanding: alarm dari nilai sekarang pada jumlah alarm yang sama. Perhitungan awal dari data yang dibulatkan: pada 1.000 alarm, model menangkap 382 jam tinggi dan persistence 388, sedangkan untuk lonjakan baru 140 dibanding 119. Hitung ulang dan tampilkan apa adanya.
+- Batasan: hanya simulasi keputusan pada data uji, tidak dipakai untuk memilih model atau ambang produksi.
+- Selesai bila: hasil pada ambang 55 sama dengan model card (18 dari 294), tes dan pemeriksaan browser hijau, dokumentasi diperbarui, rilis v0.10.0.
+
+### Tahap 11: Model berjalan di browser (langkah berikutnya)
+- Tujuan: "Bagaimana kalau?"; pengunjung mengubah nilai PM2.5 atau jam, lalu prakiraan dan panorama berubah tanpa server.
+- Cara: ekspor pohon XGBoost ke JSON dan jalankan dengan JavaScript sendiri, atau ONNX Runtime Web. Bandingkan ukuran berkasnya dulu.
+- Selesai bila: hasil JavaScript sama dengan Python pada seluruh data uji dalam toleransi yang ditetapkan di awal.
+
+### Tahap 12: Prediksi lonjakan dengan data cuaca
+- Tujuan: memperbaiki kelemahan utama. Coba angin, hujan, kelembapan, dan suhu.
+- Sumber yang perlu diverifikasi: arsip cuaca Open-Meteo (lisensi, cakupan 2016–2025, dan akses jaringan).
+- Cegah kebocoran: hanya pakai cuaca yang sudah diketahui saat prakiraan dibuat. Cuaca masa depan dari data reanalisis tidak boleh dipakai.
+- Pilih model hanya dari lipatan validasi 2019–2021. Data uji 2022 ke atas sudah pernah dianalisis untuk lonjakan, jadi hasil baru di sana harus dilaporkan dengan catatan itu.
+- Tetapkan syarat berhasil sebelum eksperimen. Hasil negatif tetap didokumentasikan.
+
+### Tahap 13: Uji pada stasiun lain
+- Tujuan: mengetahui apakah model berlaku di luar satu lokasi.
+- Mulai dengan memeriksa stasiun Jakarta lain di OpenAQ: lisensi, rentang waktu, dan kelengkapan. Hentikan bila datanya tidak memadai.
+- Laporkan hasil tanpa pelatihan ulang dan dengan pelatihan ulang secara terpisah.
 
 ## 6. Cara memverifikasi setiap tahap
 
