@@ -51,7 +51,9 @@ Galat model **9,6% lebih kecil** daripada persistence (rentang 95%: 6,9% – 12,
 
 **Kapan model kalah.** Saat PM2.5 mencapai 55 µg/m³ atau lebih, model lebih buruk daripada persistence (MAE 21,98 dibanding 20,36) dan cenderung memprediksi terlalu rendah. Model juga kalah saat udara ternyata di bawah 15 µg/m³ (7,69 dibanding 6,52).
 
-**Kapan model berguna sebagai alarm.** Hanya bila satu jam tinggi yang terlewat dianggap setara sekitar 7 alarm palsu atau lebih. Di bawah itu, keunggulannya atas alarm dari nilai sekarang belum terbukti. Rinciannya ada di [model card](docs/model_card.md).
+**Kapan model berguna sebagai alarm.** Hanya bila satu jam tinggi yang terlewat dianggap setara sekitar 7 alarm palsu atau lebih. Di bawah itu, keunggulannya atas alarm dari nilai sekarang belum terbukti.
+
+**Apakah data cuaca membantu memperingatkan lonjakan?** Pada data 2019–2021 ya: average precision naik dari 0,366 menjadi 0,399, melewati syarat yang dikunci sebelum percobaan. Saat diuji satu kali pada 2022–2025, keunggulan itu hilang (0,268 menjadi 0,269), jadi model tetap tanpa cuaca. Menurunkan ambang alarm dari 55 menjadi 44,8 lebih berguna: lonjakan yang tertangkap naik dari 6% menjadi 41%, dengan 27% alarm yang benar. Rinciannya ada di [model card](docs/model_card.md).
 
 ## Arsitektur
 
@@ -84,7 +86,7 @@ GitHub Actions menjalankan seluruh alur: lint, tes, uji Docker, pelatihan, evalu
 | Rilis model terkendali | MLflow Model Registry dengan [gerbang kualitas](configs/thresholds.yaml) |
 | Penyajian | [`POST /forecast`](src/api/app.py) memakai kode fitur yang sama dengan pelatihan; tiga replika MLflow Models |
 | Pemantauan dan pelatihan ulang | PSI dan KS terhadap musim yang sama, [champion–challenger](docs/live_pipeline.md), dan rollback |
-| Pengujian | 224 tes dengan cakupan minimal 80%, mypy, pemindaian image dengan Trivy, dan pemeriksaan dashboard di Chrome |
+| Pengujian | 229 tes dengan cakupan minimal 80%, mypy, pemindaian image dengan Trivy, dan pemeriksaan dashboard di Chrome |
 
 Salah satu tes melatih ulang model data nyata dan mencocokkan hasilnya dengan angka yang dipublikasikan.
 

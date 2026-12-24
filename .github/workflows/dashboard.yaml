@@ -10,7 +10,7 @@ on:
       - "src/**"
       - "configs/**"
       - "data/**/*.dvc"
-      - "docs/experiments_openaq.json"
+      - "docs/experiments_*.json"
       - "tests/test_dashboard.py"
       - "tests/browser/**"
       - "requirements*.txt"

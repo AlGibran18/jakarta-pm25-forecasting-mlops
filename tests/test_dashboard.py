@@ -1,5 +1,6 @@
 """Hitungan dan halaman dashboard publik. Kecocokan dengan model diuji di test_registry_flow."""
 
+import json
 import re
 
 import numpy as np
@@ -64,6 +65,18 @@ def test_savings_report_uncertainty_and_favour_the_better_alarm():
     assert all(0 < entry["low"] <= entry["saving"] <= entry["high"] for entry in result)
     swapped = frame.rename(columns={better: worse, worse: better})
     assert all(e["high"] < 0 for e in build.alarm_savings(swapped, costs=[1, 10], n_boot=200))
+
+
+def test_spike_study_shows_validation_beside_test():
+    reports = {name: json.loads(file.read_text()) for name, file in build.STUDY_FILES.items()}
+    study = build.spike_study(**reports)
+    assert [a["threshold"] for a in study["alarm"]["test"]] == [55, 44.8]
+    assert [a["threshold"] for a in study["alarm"]["validation"]] == [55, 44.8]
+    for period, report in (("validation", reports["weather"]), ("test", reports["final"])):
+        shown = study["weather"][period]
+        assert shown["without"] == report["variants"]["none"]["average_precision"]
+        assert shown["with"] == report["variants"]["all"]["average_precision"]
+    assert study["weather"]["holds"] is (study["weather"]["test"]["low"] > 0)
 
 
 def test_direction_ignores_small_predicted_changes(frame):

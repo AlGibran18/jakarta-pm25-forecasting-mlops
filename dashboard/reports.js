@@ -110,6 +110,61 @@ export function renderReliability({ test, spikes, direction, by_forecast, by_out
   );
 }
 
+// Percobaan lonjakan: hasil 2019–2021 berdampingan dengan data uji yang dinilai sekali.
+export function renderStudy({ study: { alarm, weather } }) {
+  const chosen = alarm.validation[1];
+  $("study-alarm-note").textContent = L(
+    `Ambang ${num(chosen.threshold)} dipilih agar menangkap separuh lonjakan pada 2019–2021, lalu diuji pada 2022–2025.`,
+    `The threshold of ${num(chosen.threshold)} was chosen to catch half of the spikes in 2019–2021, then tested on 2022–2025.`,
+  );
+  const share = (value) => percent(value, 0);
+  table(
+    $("study-alarm"),
+    [L("Alarm bila prakiraan", "Alarm when forecast"), "2019–2021", "2022–2025"],
+    alarm.validation.flatMap((past, i) => [
+      [
+        L(
+          `≥ ${num(past.threshold)}: lonjakan tertangkap`,
+          `≥ ${num(past.threshold)}: spikes caught`,
+        ),
+        share(past.recall),
+        share(alarm.test[i].recall),
+      ],
+      [
+        L(`≥ ${num(past.threshold)}: alarm yang benar`, `≥ ${num(past.threshold)}: correct alarms`),
+        share(past.precision),
+        share(alarm.test[i].precision),
+      ],
+    ]),
+  );
+
+  $("study-weather-title").textContent = weather.holds
+    ? L("Data cuaca membantu", "Weather data helps")
+    : L("Data cuaca: keunggulan yang tidak bertahan", "Weather data: a gain that did not hold");
+  $("study-weather-note").textContent = L(
+    "Skor ketepatan alarm lonjakan (average precision), dengan dan tanpa angin, hujan, suhu, dan lapisan batas. Makin besar makin baik.",
+    "Spike alarm score (average precision), with and without wind, rain, temperature and boundary layer. Higher is better.",
+  );
+  const signed = (value) => (value < 0 ? "−" : "+") + num(Math.abs(value), 3);
+  const periods = [weather.validation, weather.test];
+  table(
+    $("study-weather"),
+    [L("Skor", "Score"), "2019–2021", "2022–2025"],
+    [
+      [L("Tanpa cuaca", "Without weather"), ...periods.map((p) => num(p.without, 3))],
+      [L("Dengan cuaca", "With weather"), ...periods.map((p) => num(p.with, 3))],
+      [L("Selisih", "Change"), ...periods.map((p) => signed(p.gain))],
+      [L("Batas bawah 95%", "95% range, low"), ...periods.map((p) => signed(p.low))],
+      [L("Batas atas 95%", "95% range, high"), ...periods.map((p) => signed(p.high))],
+    ],
+  );
+  const error = percent(Math.abs(weather.mae_improvement));
+  $("study-weather-result").textContent = L(
+    `Rata-rata galat prakiraan umum turun ${error} pada data uji. Model yang dipakai tetap tanpa cuaca, karena data cuaca ini baru tersedia sekitar 5 hari kemudian.`,
+    `The average forecast error fell ${error} on the test data. The model in use still has no weather, because this weather data arrives about 5 days late.`,
+  );
+}
+
 let live = null;
 async function loadLive() {
   const read = async (name) => {

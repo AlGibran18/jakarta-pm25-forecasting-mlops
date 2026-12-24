@@ -48,3 +48,13 @@ def test_final_report_uses_fixed_thresholds_and_handles_years_without_spikes():
 
     swapped = forecasts.rename(columns={"none": "all", "all": "none"})
     assert spikes_final.evaluate(swapped, FINAL, 6, n_boot=200)["weather_effect"]["holds"] is False
+
+
+def test_published_final_report_follows_the_frozen_setup():
+    report = json.loads((ROOT / "docs/experiments_spikes_final.json").read_text())
+    weather = json.loads((ROOT / "docs/experiments_weather.json").read_text())
+    effect = report["weather_effect"]
+    assert effect["holds"] is (effect["low"] > FINAL["min_gain_ci_low"])
+    assert report["data"] == weather["data"]
+    for name, rule in FINAL["variants"].items():
+        assert report["variants"][name]["alarm"]["threshold"] == rule["threshold"]
