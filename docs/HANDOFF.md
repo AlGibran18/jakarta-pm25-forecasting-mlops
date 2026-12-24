@@ -45,7 +45,7 @@ Prinsip kerja yang diminta pemilik:
 | 6 | Presentasi portofolio | Selesai, PR #22, rilis v0.5.0 |
 | 7 | API melayani model data nyata | Selesai, PR #25, rilis v0.7.0. `/forecast` memakai `pm25-openaq` |
 | 8 | Replika dan Grafana memakai data nyata | Selesai, PR #26, rilis v0.8.0. Trafik memutar ulang data uji; `/predict` tetap demo simulasi |
-| 9 | Dashboard publik | Branch `feat/dashboard`. Situs statis di GitHub Pages dari `dashboard/` dan `src/dashboard/build.py`. Berikutnya: pengatur kepekaan alarm, lalu model yang berjalan di browser |
+| 9 | Dashboard publik | Selesai, PR #27. Situs statis di GitHub Pages dari `dashboard/` dan `src/dashboard/build.py`. Berikutnya: pengatur kepekaan alarm, lalu model yang berjalan di browser |
 
 Cara memeriksa tahap 1: `git log --oneline -5`, `ls Makefile pyproject.toml requirements-lint.txt`, lalu `make check` setelah `make install` dan `make data`.
 
