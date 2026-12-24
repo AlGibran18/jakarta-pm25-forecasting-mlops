@@ -2,6 +2,22 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan nomor versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.9.0] - 2026-12-24
+
+Dashboard publik di [GitHub Pages](https://algibran18.github.io/jakarta-pm25-forecasting-mlops/).
+
+### Ditambahkan
+
+- Putar ulang prakiraan data uji 2022–2025: panorama Jakarta yang memudar mengikuti PM2.5, pola harian, interval 90%, alasan prakiraan, dan kegagalan terburuk model.
+- "Tebak dulu": pengunjung menebak PM2.5 tiga jam lagi dan dibandingkan dengan model.
+- Halaman keandalan, pemantauan yang membaca laporan mingguan terbaru, dan ringkasan sistem. Tersedia dalam bahasa Indonesia dan Inggris.
+- `make dashboard` dan workflow yang membangun, memeriksa di Chrome, lalu menerbitkan situs. Pembangunan berhenti bila prediksinya berbeda dari hasil yang dipublikasikan.
+
+### Batasan yang diketahui
+
+- Model card kini mencatat dua temuan: hanya 18 dari 294 lonjakan baru yang terbaca, dan model kalah dari persistence saat udara sangat bersih.
+- Dashboard memutar ulang data lama, bukan kondisi udara saat ini.
+
 ## [0.8.0] - 2026-12-23
 
 Tiga replika serving dan dashboard Grafana kini memakai model data stasiun.

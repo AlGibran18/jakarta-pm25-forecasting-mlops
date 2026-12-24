@@ -45,6 +45,22 @@ Pada 563 baris dengan PM2.5 aktual 55 µg/m³ atau lebih, **model lebih buruk da
 
 Baris ini dipilih berdasarkan nilai yang baru diketahui kemudian, sehingga semua metode yang memprediksi mendekati nilai tengah akan tampak lebih buruk. Meski begitu, prediksi model terlalu rendah pada 94,0% baris ini, rata-rata 21,4 µg/m³ di bawah nilai aktual. **Jangan memakainya untuk mendeteksi atau memperingatkan episode polusi.**
 
+Pada 294 dari 563 jam itu, PM2.5 tiga jam sebelumnya masih di bawah 55. Lonjakan baru seperti ini paling penting untuk diperingatkan, tetapi hampir selalu terlewat:
+
+| Alarm bila… | Jam tinggi tertangkap | Lonjakan baru tertangkap | Alarm salah |
+| --- | ---: | ---: | ---: |
+| Prakiraan ≥ 55 | 132 dari 563 (23%) | 18 dari 294 | 117 dari 249 |
+| Batas atas interval ≥ 55 | 551 dari 563 (98%) | 282 dari 294 | 2.500 dari 3.051 |
+| Nilai sekarang ≥ 55 (persistence) | 269 dari 563 (48%) | 0 dari 294 | 288 dari 557 |
+
+Batas atas interval menangkap hampir semuanya, tetapi sebagian besar alarmnya salah.
+
+## Kelemahan kedua: udara sangat bersih
+
+Pada 1.426 baris dengan PM2.5 aktual di bawah 15 µg/m³, MAE model 7,69 dan persistence 6,52. Model unggul pada rentang 15–55. Bila baris dikelompokkan menurut prakiraan, yang sudah diketahui saat prakiraan dibuat, model unggul di semua tingkat.
+
+Angka di atas dihitung oleh [src/dashboard/build.py](../src/dashboard/build.py) setelah model dipilih, dan tidak dipakai untuk mengubah model.
+
 ## Cara model dipilih
 
 1. **Pembagian waktu:** enam lipatan validasi maju bertahap, masing-masing enam bulan, dari 2019 sampai 2021. Label latih selalu lebih awal daripada awal validasi.

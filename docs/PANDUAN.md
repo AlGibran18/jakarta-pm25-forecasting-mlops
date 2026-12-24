@@ -18,6 +18,7 @@ Penjelasan rinci setiap komponen. Untuk gambaran singkat, mulai dari [README](..
 - [Model Serving dan Replikasi dengan MLflow Models](#model-serving-dan-replikasi-dengan-mlflow-models)
 - [Observability dan Dashboard](#observability-dan-dashboard)
 - [Drift dan Pelatihan Ulang](#drift-dan-pelatihan-ulang)
+- [Dashboard Publik](#dashboard-publik)
 
 ## Latar Belakang dan Tujuan Proyek
 
@@ -690,3 +691,22 @@ make live-demo
 ```
 
 Perintah di atas mencoba alurnya dengan **data simulasi**, tanpa API key. Aturan, status, rollback, dan batasannya dijelaskan di [docs/live_pipeline.md](live_pipeline.md).
+
+## Dashboard Publik
+
+Situs statis di [GitHub Pages](https://algibran18.github.io/jakarta-pm25-forecasting-mlops/) memutar ulang prakiraan pada data uji. Tidak ada server: halamannya ada di `dashboard/`, dan `src/dashboard/build.py` menghitung `data.json` dari model beralias `production`.
+
+Setelah model stasiun dilatih dan dipromosikan, bangun dan buka situsnya secara lokal:
+
+```bash
+python -m src.models.train_openaq --promote
+```
+
+```bash
+make dashboard
+```
+
+- **Angka uji** dicocokkan dengan `docs/experiments_openaq.json`. Pembangunan berhenti bila MAE-nya berbeda lebih dari 0,02 µg/m³.
+- **Halaman pemantauan** membaca laporan mingguan langsung dari branch `live-state`, jadi tidak perlu diterbitkan ulang setiap minggu.
+- **Kategori udara** memakai batas ISPU PM2.5 (15,5; 55,4; 150,4 µg/m³) seperti pada [BMKG](https://www.bmkg.go.id/kualitas-udara/informasi-partikulat-pm25.bmkg). Batas itu untuk rata-rata 24 jam, sehingga hanya menjadi acuan kasar untuk nilai per jam.
+- **Penerbitan** berjalan lewat `.github/workflows/dashboard.yaml` setelah merge ke `main`. Pull request hanya membangun dan memeriksanya di Chrome.

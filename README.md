@@ -4,6 +4,10 @@
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
 [![Lisensi MIT](https://img.shields.io/badge/lisensi-MIT-green)](LICENSE)
 
+**[Buka dashboard](https://algibran18.github.io/jakarta-pm25-forecasting-mlops/)** · tersedia dalam bahasa Indonesia dan Inggris (*English via the top-right button*)
+
+[![Dashboard: panorama Jakarta yang memudar mengikuti PM2.5 sekarang, prakiraan tiga jam lagi, dan yang benar-benar terjadi](dashboard/preview.png)](https://algibran18.github.io/jakarta-pm25-forecasting-mlops/)
+
 > **English summary.** An end-to-end MLOps system that forecasts PM2.5 in Jakarta three hours ahead. Data is versioned with DVC, an XGBoost model is tracked and registered with MLflow, and GitHub Actions tests, trains, evaluates, and registers it. The stack runs on Docker Compose with FastAPI, three serving replicas, Prometheus, and Grafana. On held-out station data (January 2022 – April 2025), the model's error is **9.6% lower than a persistence baseline** (MAE 9.31 vs 10.29 µg/m³). It performs *worse* than persistence during high-pollution hours, so it must not be used for health alerts. The forecast API and all three serving replicas run this station model; only the legacy `/predict` endpoint still uses **simulated** data.
 
 ## Masalah dan solusi
@@ -22,7 +26,7 @@ Data uji: pengukuran per jam satu stasiun di Jakarta Pusat, Januari 2022 – Apr
 
 Galat model **9,6% lebih kecil** daripada persistence (rentang 95%: 6,9% – 12,1%).
 
-**Kelemahan utama:** saat PM2.5 mencapai 55 µg/m³ atau lebih, model justru lebih buruk daripada persistence (MAE 21,98 dibanding 20,36) dan cenderung memprediksi terlalu rendah. Jangan memakainya untuk peringatan kesehatan. Rinciannya ada di [model card](docs/model_card.md).
+**Kelemahan utama:** saat PM2.5 mencapai 55 µg/m³ atau lebih, model justru lebih buruk daripada persistence (MAE 21,98 dibanding 20,36) dan cenderung memprediksi terlalu rendah. Dari 294 lonjakan baru, hanya 18 yang terbaca. Model juga kalah saat udara ternyata sangat bersih. Jangan memakainya untuk peringatan kesehatan. Rinciannya ada di [model card](docs/model_card.md).
 
 ## Pemantauan dengan data terbaru
 
@@ -134,11 +138,12 @@ Untuk tiga replika, Prometheus, dan Grafana, ikuti [panduan monitoring](docs/PAN
 - **Jalur hidup memakai estimasi, bukan pengukuran.** Rata-ratanya 20 µg/m³ di atas stasiun dan korelasinya hanya 0,31, jadi tidak menggambarkan udara di stasiun itu.
 - Hanya satu stasiun, dan datanya berhenti pada April 2025. Akurasi hari ini tidak diketahui.
 - Data stasiun bersifat *preliminary*.
-- Tidak ada autentikasi, alert otomatis, atau demo daring. Sistem ini untuk dijalankan lokal.
+- **Dashboard publik memutar ulang data uji 2022–2025**, bukan kondisi udara saat ini. Kabut pada panoramanya adalah ilustrasi.
+- Tidak ada autentikasi atau alert otomatis. API dan layanan Docker untuk dijalankan lokal.
 
 ## Kualitas rekayasa
 
-Lebih dari 150 tes dengan cakupan minimal 80%, pengecekan tipe pada modul inti, dan pemindaian kerentanan image berjalan di CI. Salah satu tes melatih ulang model data nyata dan mencocokkan hasilnya dengan angka yang dipublikasikan.
+Lebih dari 150 tes dengan cakupan minimal 80%, pengecekan tipe pada modul inti, dan pemindaian kerentanan image berjalan di CI. Salah satu tes melatih ulang model data nyata dan mencocokkan hasilnya dengan angka yang dipublikasikan. Dashboard publik dibangun dari model itu dan dibuka di Chrome sebelum diterbitkan.
 
 ## Dokumentasi
 

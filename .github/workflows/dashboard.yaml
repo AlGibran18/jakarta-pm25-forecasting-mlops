@@ -1,0 +1,82 @@
+name: Dashboard
+
+# Bangun dashboard publik dari model yang lolos gerbang, periksa di browser, lalu terbitkan.
+# Pull request hanya membangun dan memeriksa; penerbitan hanya dari main.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "dashboard/**"
+      - "src/**"
+      - "configs/**"
+      - "data/**/*.dvc"
+      - "docs/experiments_openaq.json"
+      - "tests/test_dashboard.py"
+      - "tests/browser/**"
+      - "requirements*.txt"
+      - ".github/workflows/dashboard.yaml"
+  pull_request:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DVC_NO_ANALYTICS: "1"
+  MLFLOW_DISABLE_TELEMETRY: "true"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Bangun dan periksa
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Pasang dependensi
+        run: pip install -r requirements-dev.txt playwright==1.66.1
+      - name: Pulihkan dataset DVC
+        run: make data
+      - name: Tes hitungan dan halaman
+        run: pytest -q tests/test_dashboard.py
+      - name: Latih model stasiun dan terapkan gerbang kualitas
+        run: python -m src.models.train_openaq --run_name dashboard --report /tmp/report.json --promote
+      - name: Bangun situs
+        run: python -m src.dashboard.build --output build/site
+      - name: Periksa setiap halaman di Chrome
+        run: python tests/browser/check_site.py
+      - name: Simpan tangkapan layar
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tangkapan-layar-dashboard
+          path: build/screens
+          if-no-files-found: ignore
+      - name: Siapkan berkas untuk GitHub Pages
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/site
+
+  deploy:
+    name: Terbitkan
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
