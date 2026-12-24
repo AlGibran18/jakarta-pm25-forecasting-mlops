@@ -3,7 +3,8 @@
 PYTHON ?= python
 RUN_NAME ?= local-$(shell date +%Y%m%d-%H%M%S)
 DVC_FILES = data/raw/air_quality_raw.csv.dvc data/processed/features.csv.dvc \
-	data/raw/openaq_jakarta_central.csv.dvc data/processed/features_openaq.csv.dvc
+	data/raw/openaq_jakarta_central.csv.dvc data/processed/features_openaq.csv.dvc \
+	data/raw/weather_era5.csv.dvc
 
 .PHONY: help install lint type format test coverage check hooks data train tune-real train-real spikes dashboard up down live-demo
 

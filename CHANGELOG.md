@@ -8,6 +8,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan no
 
 - `make spikes`: pembanding resmi cara memperingatkan lonjakan pada data validasi, dengan average precision, hitungan per episode, dan uji ambang maju bertahap.
 - Aturan eksperimen cuaca di `configs/experiment_spikes.yaml`, dikunci sebelum data cuaca diuji.
+- Dataset cuaca ERA5 per jam (CC BY 4.0, lewat Open-Meteo) yang dicatat dengan DVC, dan empat kelompok fitur cuaca dengan tes anti-kebocoran. Belum dipakai model.
 
 ## [0.10.0] - 2026-12-24
 

@@ -1,0 +1,22 @@
+# Cuaca historis untuk eksperimen peringatan lonjakan; lihat docs/data_sources.md.
+# Terpisah dari configs/datasets.yaml karena isinya cuaca, bukan polutan.
+source: weather_era5
+raw: data/raw/weather_era5.csv
+model: era5                   # dikunci agar API tidak mencampur beberapa model cuaca
+latitude: -6.182536           # koordinat stasiun Jakarta Central
+longitude: 106.834236
+# UTC. Dimulai lebih dari 24 jam sebelum pembacaan PM2.5 pertama agar jumlah hujan harian terisi.
+start: "2016-11-08"
+end: "2025-04-09"
+# Nilai di luar batas menandakan data atau satuan yang salah.
+variables:
+  wind_speed_10m: {unit: "km/h", min: 0, max: 150}
+  wind_direction_10m: {unit: "°", min: 0, max: 360}
+  precipitation: {unit: "mm", min: 0, max: 200}
+  temperature_2m: {unit: "°C", min: 10, max: 45}
+  relative_humidity_2m: {unit: "%", min: 0, max: 100}
+  surface_pressure: {unit: "hPa", min: 950, max: 1050}
+  boundary_layer_height: {unit: "m", min: 0, max: 6000}
+# Celah yang sudah diketahui di sumbernya. Nilainya dibiarkan kosong, tidak ditebak.
+known_gaps:
+  boundary_layer_height: ["2024-01-01T00:00Z", "2024-06-30T23:00Z"]

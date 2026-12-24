@@ -1,0 +1,5 @@
+outs:
+- md5: 68c8a55f9af4f08995c7968e3ed5c8a2
+  size: 5570726
+  hash: md5
+  path: weather_era5.csv

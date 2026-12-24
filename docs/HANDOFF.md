@@ -48,7 +48,7 @@ Prinsip kerja yang diminta pemilik:
 | 9 | Dashboard publik | Selesai, PR #27. Situs statis di GitHub Pages dari `dashboard/` dan `src/dashboard/build.py`. Rilis v0.9.0. Rencana lanjutan ada pada tahap 10–13 |
 | 10 | Pengatur kepekaan alarm | Selesai, PR #29, rilis v0.10.0. Alarm model terbukti lebih murah hanya bila satu jam terlewat setara 7 alarm palsu atau lebih |
 | 11 | Model berjalan di browser | Setelah tahap 12. Percobaan awal: JavaScript sama persis dengan Python pada 5.700 baris, unduhan sekitar 290 KB |
-| 12 | Peringatan lonjakan dan data cuaca | Berjalan. Bagian A di branch `feat/spike-baseline`; lihat rencana di bawah |
+| 12 | Peringatan lonjakan dan data cuaca | Berjalan. Bagian A selesai (PR #30), bagian B di branch `feat/weather-data`; lihat rencana di bawah |
 | 13 | Uji pada stasiun lain | Opsional. Stasiun Jakarta Selatan belum ditemukan di arsip OpenAQ, dan kunci API yang tersimpan ditolak |
 
 Cara memeriksa tahap 1: `git log --oneline -5`, `ls Makefile pyproject.toml requirements-lint.txt`, lalu `make check` setelah `make install` dan `make data`.
@@ -126,7 +126,7 @@ Aturannya dikunci di `configs/experiment_spikes.yaml` sebelum cuaca diuji:
 
 Yang sudah diperiksa untuk bagian B:
 - Arsip Open-Meteo (CC BY 4.0, gratis untuk pemakaian nonkomersial, ada batas panggilan harian). Kunci `models=era5`; pilihan bawaan bisa mencampur beberapa model.
-- Angin dan hujan ERA5 lengkap 10 November 2016 – 9 April 2025. Tinggi lapisan batas kosong Januari–Juni 2024. Suhu, kelembapan, dan tekanan belum diperiksa.
+- Angin dan hujan ERA5 lengkap 10 November 2016 – 9 April 2025. Suhu, kelembapan, dan tekanan juga lengkap. Tinggi lapisan batas kosong Januari–Juni 2024.
 - ERA5 terlambat sekitar 5 hari dan resolusinya sekitar 25 km. Sebut hasilnya sebagai batas atas, bukan kinerja langsung.
 
 ### Tahap 13: Uji pada stasiun lain
