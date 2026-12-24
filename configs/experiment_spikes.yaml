@@ -1,0 +1,24 @@
+# Aturan eksperimen peringatan lonjakan. Ditetapkan SEBELUM data cuaca digabungkan dengan PM2.5
+# dan tidak diubah setelah hasilnya terlihat. Lipatan, data, dan seed mengikuti
+# `configs/experiment_openaq.yaml`; data uji mulai 2022 tidak dinilai sampai uji akhir.
+#
+# Lonjakan: PM2.5 pada jam t di bawah 55 µg/m³ dan tiga jam kemudian 55 atau lebih.
+# Hanya jam dengan PM2.5 di bawah 55 yang dinilai.
+
+# Bagian A: pembanding tanpa cuaca.
+target_recall: 0.50           # ambang alarm menangkap minimal setengah lonjakan validasi
+episode_gap_hours: 6          # jarak lebih dari ini memulai episode baru
+classifier_params: {n_estimators: 300, learning_rate: 0.03, max_depth: 4, subsample: 0.7, min_child_weight: 9, reg_lambda: 10}
+
+# Bagian B dan C: pengaruh cuaca.
+weather:
+  source: era5                # satu sumber untuk seluruh periode, bukan pilihan otomatis
+  latest_hour: 0              # jam terbaru terhadap t; cuaca setelah t adalah kebocoran
+  groups: [wind, rain, air, boundary_layer]
+  params: configs/model_openaq.yaml   # sama untuk kedua pihak, tanpa tuning tambahan
+  # Keputusan hanya dari satu perbandingan: seluruh kelompok cuaca terhadap tanpa cuaca.
+  # Hasil per kelompok dilaporkan sebagai penjelasan, bukan untuk memilih yang terbaik.
+  decision_set: all
+  metric: average_precision
+  min_gain: 0.03
+  min_gain_ci_low: 0.0        # batas bawah rentang 95% bootstrap mingguan harus di atas ini

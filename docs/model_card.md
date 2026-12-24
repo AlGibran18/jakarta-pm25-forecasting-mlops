@@ -75,6 +75,22 @@ Apakah model membantu bergantung pada harga satu jam tinggi yang terlewat. Kedua
 
 Pada harga 7 alarm palsu atau lebih, seluruh rentangnya di atas nol. Ini simulasi keputusan pada data uji: ambang termurahnya dipilih dari data yang sama, tidak dipakai untuk mengubah model, dan bukan dasar peringatan kesehatan.
 
+### Pembanding resmi pada data validasi
+
+Tiga cara memperingatkan lonjakan dibandingkan pada enam lipatan validasi 2019–2021: 18.715 jam dengan PM2.5 di bawah 55, dan 1.984 di antaranya berubah menjadi lonjakan tiga jam kemudian (758 episode). Data uji tidak dinilai.
+
+| Skor alarm | Average precision | Selisih terhadap prakiraan (rentang 95%) | Alarm benar saat minimal 50% lonjakan tertangkap |
+| --- | ---: | ---: | ---: |
+| **Prakiraan model ini** | **0,366** | – | **37%** |
+| Klasifikasi khusus lonjakan | 0,348 | −0,018 (−0,029 sampai −0,007) | 35% |
+| Nilai sekarang | 0,253 | −0,113 (−0,135 sampai −0,094) | 25% |
+
+- Model klasifikasi terpisah tidak lebih baik, jadi tidak dibangun.
+- Pada data validasi, menurunkan ambang alarm dari 55 menjadi **44,8** menaikkan tangkapan dari 9% menjadi 50% lonjakan. Ketepatan alarm turun dari 51% menjadi 37%.
+- **Ambang tetap tidak stabil.** Saat ambang dari masa lalu diterapkan pada enam bulan berikutnya, tangkapannya berkisar 31% sampai 78%, bukan selalu 50%.
+
+Ambangnya tersimpan di [configs/alarm_openaq.yaml](../configs/alarm_openaq.yaml) dan belum dipakai API maupun dashboard. Seluruh angka ada di [experiments_spikes.json](experiments_spikes.json).
+
 ## Kelemahan kedua: udara sangat bersih
 
 Pada 1.426 baris dengan PM2.5 aktual di bawah 15 µg/m³, MAE model 7,69 dan persistence 6,52. Model unggul pada rentang 15–55. Bila baris dikelompokkan menurut prakiraan, yang sudah diketahui saat prakiraan dibuat, model unggul di semua tingkat.
@@ -122,4 +138,5 @@ Model harus memenuhi MAE maksimal 15 µg/m³ (LK-01) **dan** MAE minimal 5% lebi
 make data
 make tune-real    # opsional, beberapa menit; hanya memakai data validasi
 make train-real   # melatih model terpilih dan menilai data uji
+make spikes       # pembanding alarm lonjakan; hanya memakai data validasi
 ```

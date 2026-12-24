@@ -5,7 +5,7 @@ RUN_NAME ?= local-$(shell date +%Y%m%d-%H%M%S)
 DVC_FILES = data/raw/air_quality_raw.csv.dvc data/processed/features.csv.dvc \
 	data/raw/openaq_jakarta_central.csv.dvc data/processed/features_openaq.csv.dvc
 
-.PHONY: help install lint type format test coverage check hooks data train tune-real train-real dashboard up down live-demo
+.PHONY: help install lint type format test coverage check hooks data train tune-real train-real spikes dashboard up down live-demo
 
 help:  ## Tampilkan daftar target
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -46,6 +46,9 @@ tune-real:  ## Pilih fitur dan hiperparameter model data nyata (hanya data valid
 
 train-real:  ## Latih model data nyata terpilih dan nilai pada data uji
 	$(PYTHON) -m src.models.train_openaq --run_name "$(RUN_NAME)"
+
+spikes:  ## Bandingkan cara memperingatkan lonjakan (hanya data validasi)
+	$(PYTHON) -m src.models.spikes
 
 live-demo:  ## Coba alur drift dan promosi dengan data simulasi, tanpa API key
 	$(PYTHON) -m src.monitoring.live run --demo
