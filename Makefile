@@ -5,7 +5,7 @@ RUN_NAME ?= local-$(shell date +%Y%m%d-%H%M%S)
 DVC_FILES = data/raw/air_quality_raw.csv.dvc data/processed/features.csv.dvc \
 	data/raw/openaq_jakarta_central.csv.dvc data/processed/features_openaq.csv.dvc
 
-.PHONY: help install lint type format test coverage check hooks data train tune-real train-real up down live-demo
+.PHONY: help install lint type format test coverage check hooks data train tune-real train-real dashboard up down live-demo
 
 help:  ## Tampilkan daftar target
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -49,6 +49,10 @@ train-real:  ## Latih model data nyata terpilih dan nilai pada data uji
 
 live-demo:  ## Coba alur drift dan promosi dengan data simulasi, tanpa API key
 	$(PYTHON) -m src.monitoring.live run --demo
+
+dashboard:  ## Bangun dashboard publik dari model production lalu buka di localhost:8080
+	$(PYTHON) -m src.dashboard.build --output build/site
+	$(PYTHON) -m http.server 8080 --bind 127.0.0.1 --directory build/site
 
 up:  ## Jalankan layanan inti dengan Docker Compose
 	docker compose up -d --build --wait

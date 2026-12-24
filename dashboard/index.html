@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PM2.5 Jakarta · Prakiraan 3 jam</title>
+    <meta
+      name="description"
+      content="Prakiraan PM2.5 Jakarta tiga jam ke depan, diputar ulang pada data uji stasiun 2022–2025, lengkap dengan ketidakpastian dan kegagalannya."
+    />
+    <meta property="og:title" content="Seperti apa udara Jakarta tiga jam lagi?" />
+    <meta
+      property="og:description"
+      content="Tebak PM2.5 tiga jam lagi, lalu bandingkan dengan model. Sistem MLOps dari data sampai pemantauan."
+    />
+    <meta
+      property="og:image"
+      content="https://algibran18.github.io/jakarta-pm25-forecasting-mlops/preview.png"
+    />
+    <meta
+      property="og:url"
+      content="https://algibran18.github.io/jakarta-pm25-forecasting-mlops/"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232c5068'/%3E%3Cpath d='M14 28l1.300-16h1.400L18 28zM11 12h10l-2-3h-6z' fill='%23fff'/%3E%3Ccircle cx='16' cy='6' r='2.200' fill='%23f2b632'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preload" href="data.json" as="fetch" crossorigin />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">PM2.5 Jakarta<small data-en="3-hour forecast">Prakiraan 3 jam</small></div>
+      <nav id="nav" aria-label="Halaman">
+        <a href="#/prakiraan" data-en="Forecast">Prakiraan</a
+        ><a href="#/tebak" data-en="Guess">Tebak dulu</a
+        ><a href="#/keandalan" data-en="Reliability">Keandalan</a
+        ><a href="#/pemantauan" data-en="Monitoring">Pemantauan</a
+        ><a href="#/sistem" data-en="System">Sistem</a>
+      </nav>
+      <button id="lang">English</button>
+    </header>
+    <main>
+      <p id="loading" class="sub">Memuat data… / Loading data…</p>
+      <section id="prakiraan" hidden>
+        <div class="top">
+          <div>
+            <h1 data-en="What will the air be like in three hours?">
+              Seperti apa udara tiga jam lagi?
+            </h1>
+            <p
+              class="sub"
+              data-en="Pick a past moment. The page shows what the model said then, how sure it was, and what really happened."
+            >
+              Pilih satu waktu di masa lalu. Halaman ini menampilkan apa kata model saat itu,
+              seberapa yakin, dan apa yang benar-benar terjadi.
+            </p>
+          </div>
+          <span class="pill warn" data-en="Replay of 2022–2025 data, not live"
+            >Putar ulang data 2022–2025, bukan kondisi saat ini</span
+          >
+        </div>
+        <div class="ctl">
+          <button id="prev" aria-label="Jam sebelumnya">←</button
+          ><button id="play" class="main"></button
+          ><button id="next" aria-label="Jam berikutnya">→</button
+          ><select id="month" aria-label="Bulan"></select
+          ><output id="clock"></output
+          ><a class="button" href="#/tebak" data-en="Guess it yourself">Coba tebak sendiri</a>
+        </div>
+        <div class="scene" id="scene"></div>
+        <p
+          class="cap"
+          data-en="Illustration: the higher the PM2.5, the more the city fades. It is not a photo or measured visibility. Categories use Indonesia's ISPU limits, which are meant for 24-hour averages."
+        >
+          Ilustrasi: makin tinggi PM2.5, makin kabur kotanya. Ini bukan foto atau jarak pandang
+          terukur. Kategori memakai batas ISPU, yang sebenarnya untuk rata-rata 24 jam.
+        </p>
+        <div class="card" style="margin-top: 18px">
+          <div class="head">
+            <div>
+              <h2 id="month-title"></h2>
+              <p
+                class="sub"
+                data-en="Each column is a day, each row an hour. Select a cell to go there. Empty cells have no usable data."
+              >
+                Setiap kolom satu hari, setiap baris satu jam. Pilih kotak untuk menuju jam itu.
+                Kotak kosong berarti tidak ada data.
+              </p>
+            </div>
+            <div class="ramp">0<i></i>100+ µg/m³</div>
+          </div>
+          <div
+            class="plot"
+            id="heat"
+            tabindex="0"
+            role="group"
+            aria-label="Pilih jam dengan tombol panah"
+          ></div>
+        </div>
+        <div class="grid gl">
+          <div class="card">
+            <h2 data-en="Last 48 hours and the forecast">48 jam terakhir dan prakiraannya</h2>
+            <div class="legend">
+              <span
+                ><i class="kl" style="background: var(--ink)"></i
+                ><span data-en="Measured">Pengukuran</span></span
+              ><span
+                ><i class="kd" style="background: var(--model)"></i
+                ><span data-en="Forecast and 90% range">Prakiraan dan rentang 90%</span></span
+              ><span
+                ><i class="kd" style="border: 2px solid var(--ink); background: var(--card)"></i
+                ><span data-en="What really happened">Yang benar-benar terjadi</span></span
+              >
+            </div>
+            <div class="plot" id="replay"></div>
+          </div>
+          <div class="card">
+            <h2 data-en="How to read it">Cara membacanya</h2>
+            <ul class="use" id="reading"></ul>
+          </div>
+        </div>
+        <div class="grid g2">
+          <div class="card">
+            <h2 data-en="Why this forecast?">Kenapa prakiraannya segitu?</h2>
+            <p class="sub" id="why-note"></p>
+            <div class="legend">
+              <span
+                ><i class="kb" style="background: var(--up)"></i
+                ><span data-en="Raises the forecast">Menaikkan</span></span
+              ><span
+                ><i class="kb" style="background: var(--model)"></i
+                ><span data-en="Lowers it">Menurunkan</span></span
+              >
+            </div>
+            <div class="plot" id="why"></div>
+            <p
+              class="note"
+              data-en="This explains the model's calculation, not the cause of the pollution."
+            >
+              Ini menjelaskan hitungan model, bukan penyebab polusinya.
+            </p>
+          </div>
+          <div class="card">
+            <h2 data-en="Moments worth opening">Kejadian yang perlu dilihat</h2>
+            <p
+              class="sub"
+              data-en="Real hours from the test data, including the model's worst miss."
+            >
+              Jam nyata dari data uji, termasuk kegagalan terburuk model.
+            </p>
+            <div class="ev" id="events"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tebak" hidden>
+        <div class="top">
+          <div>
+            <h1 data-en="Can you beat the model?">Bisakah Anda mengalahkan model?</h1>
+            <p
+              class="sub"
+              data-en="Look at the last 48 hours, guess the PM2.5 three hours ahead, then see what really happened. Five hours are drawn at random from the test data."
+            >
+              Lihat 48 jam terakhir, tebak PM2.5 tiga jam lagi, lalu lihat yang benar-benar terjadi.
+              Lima jam diambil acak dari data uji.
+            </p>
+          </div>
+          <span class="pill warn" data-en="Replay of 2022–2025 data, not live"
+            >Putar ulang data 2022–2025, bukan kondisi saat ini</span
+          >
+        </div>
+        <p class="round" id="quiz-round"></p>
+        <div class="ctl guess">
+          <label for="guess" data-en="Your guess">Tebakan Anda</label
+          ><input type="range" id="guess" min="0" max="200" step="1" /><output
+            id="guess-value"
+            for="guess"
+          ></output
+          ><button id="lock" class="main"></button>
+          <p id="quiz-result" role="status"></p>
+        </div>
+        <div class="scene low" id="quiz-scene"></div>
+        <p
+          class="cap"
+          data-en="Illustration: the higher the PM2.5, the more the city fades. It is not a photo or measured visibility."
+        >
+          Ilustrasi: makin tinggi PM2.5, makin kabur kotanya. Ini bukan foto atau jarak pandang
+          terukur.
+        </p>
+        <div class="grid gl">
+          <div class="card">
+            <h2 data-en="The last 48 hours">48 jam terakhir</h2>
+            <div class="legend">
+              <span
+                ><i class="kl" style="background: var(--ink)"></i
+                ><span data-en="Measured">Pengukuran</span></span
+              ><span
+                ><i class="kd" style="background: var(--you)"></i
+                ><span data-en="Your guess">Tebakan Anda</span></span
+              ><span><i class="kd" style="background: var(--model)"></i>Model</span
+              ><span
+                ><i class="kd" style="border: 2px solid var(--ink); background: var(--card)"></i
+                ><span data-en="What really happened">Yang benar-benar terjadi</span></span
+              >
+            </div>
+            <div class="plot" id="quiz-chart"></div>
+          </div>
+          <div class="card">
+            <h2 id="quiz-verdict"></h2>
+            <div id="quiz-score"></div>
+            <p class="note" id="quiz-note"></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="keandalan" hidden>
+        <div class="top">
+          <div>
+            <h1 data-en="When can you trust it?">Kapan prakiraannya bisa dipercaya?</h1>
+            <p class="sub" id="reliability-note"></p>
+          </div>
+          <span class="pill good"
+            >✓ <span data-en="Quality gate passed">Lolos gerbang kualitas</span></span
+          >
+        </div>
+        <div class="grid g4" id="reliability-kpis"></div>
+        <div class="grid gl">
+          <div class="card">
+            <h2 id="spike-title"></h2>
+            <p class="sub" id="spike-note"></p>
+            <div class="dots" id="dots" role="img"></div>
+            <p class="legend">
+              <span
+                ><i class="kd" style="background: var(--model)"></i
+                ><span data-en="Seen by the forecast">Terbaca oleh prakiraan</span></span
+              ><span
+                ><i class="kd" style="background: var(--missed)"></i
+                ><span data-en="Missed">Terlewat</span></span
+              >
+            </p>
+            <div class="scroll" id="alarm"></div>
+            <p
+              class="note"
+              data-en="The top of the range catches nearly everything, but most of its alarms are false. Use it as a prompt to check, not as a warning."
+            >
+              Batas atas menangkap hampir semuanya, tetapi sebagian besar alarmnya salah. Pakai
+              sebagai tanda untuk memeriksa, bukan peringatan.
+            </p>
+          </div>
+          <div class="card">
+            <h2 data-en="Suitable use">Cocok dipakai untuk apa?</h2>
+            <ul class="use">
+              <li>
+                <span class="pill good">✓ <span data-en="Yes">Cocok</span></span>
+                <span id="direction"></span>
+              </li>
+              <li>
+                <span class="pill good">✓ <span data-en="Yes">Cocok</span></span>
+                <span data-en="Planning with a range rather than a single number"
+                  >Merencanakan dengan rentang, bukan satu angka</span
+                >
+              </li>
+              <li>
+                <span class="pill crit">✕ <span data-en="No">Jangan</span></span>
+                <span data-en="Health alerts or official warnings"
+                  >Peringatan kesehatan atau peringatan resmi</span
+                >
+              </li>
+              <li>
+                <span class="pill crit">✕ <span data-en="No">Jangan</span></span>
+                <span data-en="Areas far from this station"
+                  >Wilayah yang jauh dari stasiun ini</span
+                >
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="grid g2">
+          <div class="card">
+            <h2 data-en="Error by forecast level">Galat menurut tingkat prakiraan</h2>
+            <p
+              class="sub"
+              data-en="Known when the forecast is made. The model beats persistence at every level (MAE, µg/m³)."
+            >
+              Sudah diketahui saat prakiraan dibuat. Model unggul di semua tingkat (MAE, µg/m³).
+            </p>
+            <div class="legend">
+              <span><i class="kb" style="background: var(--model)"></i>Model</span
+              ><span><i class="kb" style="background: var(--pers)"></i>Persistence</span>
+            </div>
+            <div class="plot" id="by-forecast"></div>
+          </div>
+          <div class="card">
+            <h2 data-en="Error by what actually happened">
+              Galat menurut yang benar-benar terjadi
+            </h2>
+            <p
+              class="sub"
+              data-en="Known only afterwards. The model loses when the air turns out very clean or very polluted."
+            >
+              Baru diketahui setelahnya. Model kalah saat udara ternyata sangat bersih atau sangat
+              kotor.
+            </p>
+            <div class="legend">
+              <span><i class="kb" style="background: var(--model)"></i>Model</span
+              ><span><i class="kb" style="background: var(--pers)"></i>Persistence</span>
+            </div>
+            <div class="plot" id="by-outcome"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top: 16px">
+          <h2 data-en="Results by year">Hasil per tahun</h2>
+          <div class="scroll" id="years"></div>
+          <p class="note" id="years-note"></p>
+        </div>
+      </section>
+
+      <section id="pemantauan" hidden>
+        <div class="top">
+          <div>
+            <h1 data-en="Is the model still up to date?">Apakah modelnya masih relevan?</h1>
+            <p class="sub" id="live-note"></p>
+          </div>
+          <span class="pill warn" data-en="Open-Meteo estimates, not measurements"
+            >Estimasi Open-Meteo, bukan pengukuran</span
+          >
+        </div>
+        <div id="live" hidden>
+          <div class="grid g4" id="live-kpis"></div>
+          <div class="grid g2">
+            <div class="card">
+              <h2 data-en="Data shift by pollutant">Pergeseran data per polutan</h2>
+              <p
+                class="sub"
+                data-en="PSI for the last 30 days against the same season in earlier years."
+              >
+                PSI 30 hari terakhir dibanding musim yang sama sebelumnya.
+              </p>
+              <div class="plot" id="psi"></div>
+            </div>
+            <div class="card">
+              <h2 data-en="Decision log">Catatan keputusan</h2>
+              <p
+                class="sub"
+                data-en="Drift triggers retraining. A new model must cut the error by more than 5% to be promoted."
+              >
+                Drift memicu pelatihan ulang. Model baru harus menurunkan galat lebih dari 5% agar
+                dipromosikan.
+              </p>
+              <ul class="use" id="runs"></ul>
+            </div>
+          </div>
+          <div class="card" style="margin-top: 16px">
+            <h2 data-en="Why these numbers stand apart">Kenapa angkanya dipisahkan</h2>
+            <p class="note" id="source-note"></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="sistem" hidden>
+        <div class="top">
+          <div>
+            <h1 data-en="Model and system">Model dan sistem</h1>
+            <p
+              class="sub"
+              data-en="Every number here can be traced to a data version, a configuration, and a test."
+            >
+              Setiap angka bisa ditelusuri ke versi data, konfigurasi, dan tesnya.
+            </p>
+          </div>
+        </div>
+        <div class="card">
+          <h2 data-en="From data to monitoring">Dari data sampai pemantauan</h2>
+          <ol class="flow">
+            <li>
+              <b data-en="Versioned data">Data terversi</b
+              ><span data-en="OpenAQ station readings tracked with DVC"
+                >Pembacaan stasiun OpenAQ dilacak dengan DVC</span
+              >
+            </li>
+            <li>
+              <b data-en="Training">Pelatihan</b
+              ><span data-en="XGBoost with time-ordered validation, recorded in MLflow"
+                >XGBoost dengan validasi berurutan waktu, dicatat di MLflow</span
+              >
+            </li>
+            <li>
+              <b data-en="Quality gate">Gerbang kualitas</b
+              ><span data-en="Must beat persistence before registration"
+                >Harus mengalahkan persistence sebelum didaftarkan</span
+              >
+            </li>
+            <li>
+              <b data-en="Serving">Penyajian</b
+              ><span data-en="FastAPI and three replicas in Docker"
+                >FastAPI dan tiga replika di Docker</span
+              >
+            </li>
+            <li>
+              <b data-en="Monitoring">Pemantauan</b
+              ><span data-en="Prometheus, Grafana, weekly drift and rollback"
+                >Prometheus, Grafana, drift mingguan, dan rollback</span
+              >
+            </li>
+          </ol>
+        </div>
+        <div class="grid g2">
+          <div class="card">
+            <h2 data-en="Model in use">Model yang dipakai</h2>
+            <div id="model-facts"></div>
+          </div>
+          <div class="card">
+            <h2 data-en="Known limits">Batasan yang diketahui</h2>
+            <ul class="use">
+              <li data-en="Station data ends in April 2025. Accuracy today is unknown.">
+                Data stasiun berhenti April 2025. Akurasi hari ini tidak diketahui.
+              </li>
+              <li data-en="One station does not represent all of Jakarta.">
+                Satu stasiun tidak mewakili seluruh Jakarta.
+              </li>
+              <li data-en="Station data is preliminary and has long gaps.">
+                Data stasiun berstatus awal (preliminary) dan banyak yang kosong.
+              </li>
+            </ul>
+            <p class="note">
+              <a
+                href="https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops"
+                data-en="Source code"
+                >Kode sumber</a
+              >
+              ·
+              <a
+                href="https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/blob/main/docs/model_card.md"
+                >Model card</a
+              >
+              ·
+              <a
+                href="https://github.com/AlGibran18/jakarta-pm25-forecasting-mlops/releases"
+                data-en="Releases"
+                >Rilis</a
+              >
+            </p>
+          </div>
+        </div>
+      </section>
+      <footer
+        data-en="Station data via OpenAQ. Monitoring by Open-Meteo.com (CC BY 4.0), based on Copernicus CAMS. Built by Al Gibran."
+      >
+        Data stasiun melalui OpenAQ. Pemantauan dari Open-Meteo.com (CC BY 4.0), bersumber dari
+        Copernicus CAMS. Dibuat oleh Al Gibran.
+      </footer>
+    </main>
+  </body>
+</html>

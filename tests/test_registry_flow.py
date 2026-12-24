@@ -12,6 +12,7 @@ import yaml
 from mlflow import MlflowClient
 
 from src.api import app as serving
+from src.dashboard import build as dashboard
 from src.features.preprocess import clean_observations
 from src.models import (
     evaluate_model,
@@ -195,6 +196,31 @@ def test_real_model_reproduces_published_report(station):
         actual = station.report["test"]["overall"]["metrics"][name]
         assert actual == pytest.approx(published["test"]["overall"]["metrics"][name], abs=0.02)
     assert station.report["gate"]["passed"]
+
+
+def test_dashboard_shows_the_evaluated_predictions(store, station, tmp_path):
+    """Angka di halaman publik berasal dari model yang dinilai dan pengukuran asli."""
+    dashboard.build(tmp_path, store.uri)
+    data = json.loads((tmp_path / "data.json").read_text())
+    published = json.loads(Path(train_openaq.REPORT_FILE).read_text())
+    assert (tmp_path / "index.html").exists()
+    assert data["test"] == published["test"]
+
+    rows = published["test"]["overall"]["rows"]
+    assert {len(data[name]) for name in ("h", "y", "p", "lo", "hi", "now")} == {rows}
+    parts = zip(*data["contributions"].values(), strict=True)
+    for values, predicted in zip(parts, data["p"], strict=True):
+        # Pembulatan satu desimal pada enam angka; prediksi negatif dipotong menjadi nol.
+        assert max(0, data["base"] + sum(values)) == pytest.approx(predicted, abs=0.36)
+
+    readings = dict(zip(data["readings"]["h"], data["readings"]["v"], strict=True))
+    assert all(readings[h + 3] == y for h, y in zip(data["h"], data["y"], strict=True))
+    assert all(readings[data["h"][i]] == data["now"][i] for i in data["quiz"])
+    assert set(data["events"]) == {"miss", "caught", "drop", "false"}
+    # Pernyataan pada halaman Keandalan dan model card.
+    assert all(level["model"] < level["persistence"] for level in data["by_forecast"])
+    better = [level["model"] < level["persistence"] for level in data["by_outcome"]]
+    assert better == [False, True, True, False]
 
 
 def test_api_forecast_equals_evaluated_prediction(store, station, monkeypatch):
