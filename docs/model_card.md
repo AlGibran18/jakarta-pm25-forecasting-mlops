@@ -91,6 +91,27 @@ Tiga cara memperingatkan lonjakan dibandingkan pada enam lipatan validasi 2019�
 
 Ambangnya tersimpan di [configs/alarm_openaq.yaml](../configs/alarm_openaq.yaml) dan belum dipakai API maupun dashboard. Seluruh angka ada di [experiments_spikes.json](experiments_spikes.json).
 
+### Apakah data cuaca membantu?
+
+Syaratnya dikunci di [configs/experiment_spikes.yaml](../configs/experiment_spikes.yaml) sebelum percobaan: average precision naik minimal 0,03 dan batas bawah rentang 95% di atas nol, untuk semua kelompok cuaca bersama. **Syarat terpenuhi, tetapi tipis.** Data uji tidak dinilai.
+
+| Fitur tambahan | Average precision | Kenaikan (rentang 95%) | MAE validasi |
+| --- | ---: | ---: | ---: |
+| Tanpa cuaca | 0,366 | – | 10,31 |
+| Angin | 0,381 | 0,014 (0,008 sampai 0,021) | 10,12 |
+| Hujan | 0,381 | 0,015 (0,008 sampai 0,022) | 10,27 |
+| Suhu, kelembapan, tekanan | 0,372 | 0,006 (0,002 sampai 0,010) | 10,30 |
+| Tinggi lapisan batas | 0,373 | 0,007 (0,003 sampai 0,011) | 10,23 |
+| **Semua (penentu)** | **0,399** | **0,033 (0,022 sampai 0,043)** | **10,05** |
+
+- **Manfaat praktisnya kecil.** Saat 50% lonjakan tertangkap, alarm yang benar naik dari 37% menjadi 39%. Episode yang tertangkap hampir sama: 454 dibanding 459 dari 758.
+- **Kenaikannya konsisten** pada keenam lipatan. Dengan empat seed lain nilainya 0,031 sampai 0,033.
+- **Berasal dari cuaca, bukan tambahan kolom.** Cuaca dari tahun lain hanya memberi kenaikan 0,003. Pemeriksaan seed dan tahun lain ditambahkan setelah hasil utama terlihat dan tidak mengubah keputusan.
+- **Ini batas atas.** ERA5 terlambat sekitar 5 hari dan disusun dengan pengamatan yang datang kemudian, jadi pemakaian langsung bisa lebih buruk.
+- Parameter model dipilih tanpa cuaca dan tidak disetel ulang.
+
+Model yang dilayani belum memakai cuaca. Seluruh angka ada di [experiments_weather.json](experiments_weather.json). MAE di tabel dihitung dari gabungan semua baris validasi, sehingga sedikit berbeda dari rata-rata per lipatan (10,27).
+
 ## Kelemahan kedua: udara sangat bersih
 
 Pada 1.426 baris dengan PM2.5 aktual di bawah 15 µg/m³, MAE model 7,69 dan persistence 6,52. Model unggul pada rentang 15–55. Bila baris dikelompokkan menurut prakiraan, yang sudah diketahui saat prakiraan dibuat, model unggul di semua tingkat.
@@ -114,7 +135,7 @@ Model harus memenuhi MAE maksimal 15 µg/m³ (LK-01) **dan** MAE minimal 5% lebi
 
 - Satu stasiun di Jakarta Pusat. Hasil tidak mewakili seluruh Jakarta.
 - Data berhenti pada April 2025. Akurasi hari ini tidak diketahui.
-- Tidak memakai data cuaca, kebakaran, atau lalu lintas.
+- Model yang dilayani tidak memakai data cuaca, kebakaran, atau lalu lintas.
 - Data 2023–2024 sangat berlubang, sehingga evaluasi condong ke periode saat alat beroperasi.
 - Model belum diuji dengan masukan Open-Meteo. Estimasi itu rata-rata 20 µg/m³ lebih tinggi daripada stasiun ini dengan korelasi 0,31, jadi tidak bisa menggantikan pengukuran. Lihat [perbandingannya](live_pipeline.md#selisih-terhadap-stasiun).
 
@@ -139,4 +160,5 @@ make data
 make tune-real    # opsional, beberapa menit; hanya memakai data validasi
 make train-real   # melatih model terpilih dan menilai data uji
 make spikes       # pembanding alarm lonjakan; hanya memakai data validasi
+make weather-experiment   # pengaruh cuaca; hanya memakai data validasi
 ```

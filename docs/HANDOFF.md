@@ -48,7 +48,7 @@ Prinsip kerja yang diminta pemilik:
 | 9 | Dashboard publik | Selesai, PR #27. Situs statis di GitHub Pages dari `dashboard/` dan `src/dashboard/build.py`. Rilis v0.9.0. Rencana lanjutan ada pada tahap 10–13 |
 | 10 | Pengatur kepekaan alarm | Selesai, PR #29, rilis v0.10.0. Alarm model terbukti lebih murah hanya bila satu jam terlewat setara 7 alarm palsu atau lebih |
 | 11 | Model berjalan di browser | Setelah tahap 12. Percobaan awal: JavaScript sama persis dengan Python pada 5.700 baris, unduhan sekitar 290 KB |
-| 12 | Peringatan lonjakan dan data cuaca | Berjalan. Bagian A selesai (PR #30), bagian B di branch `feat/weather-data`; lihat rencana di bawah |
+| 12 | Peringatan lonjakan dan data cuaca | Berjalan. Bagian A selesai (PR #30), bagian B selesai (PR #31), bagian C di branch `feat/weather-experiment`: syarat terpenuhi tipis (+0,033). Bagian D menunggu keputusan pemilik |
 | 13 | Uji pada stasiun lain | Opsional. Stasiun Jakarta Selatan belum ditemukan di arsip OpenAQ, dan kunci API yang tersimpan ditolak |
 
 Cara memeriksa tahap 1: `git log --oneline -5`, `ls Makefile pyproject.toml requirements-lint.txt`, lalu `make check` setelah `make install` dan `make data`.
