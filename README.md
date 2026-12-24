@@ -12,7 +12,7 @@ Sistem yang memprediksi PM2.5 Jakarta **tiga jam ke depan**, lengkap dengan data
 
 [![Dashboard: panorama Jakarta yang memudar mengikuti PM2.5 sekarang, prakiraan tiga jam lagi, dan yang benar-benar terjadi](dashboard/preview.png)](https://algibran18.github.io/jakarta-pm25-forecasting-mlops/)
 
-> **English summary.** An end-to-end MLOps system that forecasts Jakarta's PM2.5 three hours ahead. On held-out station data (January 2022 – April 2025), its error is **9.6% lower than a persistence baseline** (MAE 9.31 vs 10.29 µg/m³). Data is versioned with DVC, models are tracked and registered with MLflow, and GitHub Actions tests, trains, and evaluates every change. FastAPI and three serving replicas run on Docker Compose, monitored with Prometheus and Grafana. A weekly job measures drift and retrains when needed. The [public dashboard](https://algibran18.github.io/jakarta-pm25-forecasting-mlops/) replays the test period, lets you guess against the model, and is available in English. The model does *worse* than persistence during high-pollution hours, so it must not be used for health alerts.
+> **English summary.** An end-to-end MLOps system that forecasts Jakarta's PM2.5 three hours ahead. On held-out station data (January 2022 – April 2025), its error is **9.6% lower than a persistence baseline** (MAE 9.31 vs 10.29 µg/m³). Data is versioned with DVC, models are tracked and registered with MLflow, and GitHub Actions tests, trains, and evaluates every change. FastAPI and three serving replicas run on Docker Compose, monitored with Prometheus and Grafana. A weekly job measures drift and retrains when needed. The [public dashboard](https://algibran18.github.io/jakarta-pm25-forecasting-mlops/) replays the test period, lets you guess against the model, and is available in English. The model also **runs in your browser**, where you can change the inputs; CI checks that it matches the Python version. Weather data improved spike warnings on 2019–2021 data, but the gain disappeared in a single test on 2022–2025, so weather was left out. The model does *worse* than persistence during high-pollution hours, so it must not be used for health alerts.
 
 ## Sekilas
 
@@ -23,7 +23,7 @@ Sistem yang memprediksi PM2.5 Jakarta **tiga jam ke depan**, lengkap dengan data
 | **Model** | XGBoost dengan interval ketidakpastian 90%; validasi selalu berurutan menurut waktu |
 | **Otomasi** | Setiap perubahan kode dites, dilatih ulang, dan dinilai di GitHub Actions; model yang gagal gerbang kualitas ditolak |
 | **Operasi** | FastAPI, tiga replika serving, Prometheus, Grafana, drift mingguan, promosi, dan rollback |
-| **Kelemahan utama** | Hanya 18 dari 294 lonjakan baru yang terbaca, jadi tidak layak untuk peringatan kesehatan |
+| **Kelemahan utama** | Hanya 18 dari 294 lonjakan baru yang terbaca pada ambang 55 µg/m³, jadi tidak layak untuk peringatan kesehatan |
 
 ## Dashboard: tebak dulu, lalu lihat jawabannya
 
@@ -86,6 +86,7 @@ GitHub Actions menjalankan seluruh alur: lint, tes, uji Docker, pelatihan, evalu
 | Ketidakpastian | Regresi kuantil yang dikalibrasi secara konformal; cakupan 88,9% dari target 90% |
 | Rilis model terkendali | MLflow Model Registry dengan [gerbang kualitas](configs/thresholds.yaml) |
 | Penyajian | [`POST /forecast`](src/api/app.py) memakai kode fitur yang sama dengan pelatihan; tiga replika MLflow Models |
+| Model di browser | [Pohon XGBoost dihitung dengan JavaScript](dashboard/model.js); CI mencocokkannya dengan Python pada seluruh data uji |
 | Pemantauan dan pelatihan ulang | PSI dan KS terhadap musim yang sama, [champion–challenger](docs/live_pipeline.md), dan rollback |
 | Pengujian | 229 tes dengan cakupan minimal 80%, mypy, pemindaian image dengan Trivy, dan pemeriksaan dashboard di Chrome |
 
@@ -116,6 +117,7 @@ Gambar diambil dari layanan yang berjalan di [GitHub Actions](https://github.com
 | --- | --- |
 | Persistence sebagai pembanding wajib | Persistence saja sudah lolos ambang MAE 15, jadi ambang tetap tidak cukup membuktikan model berguna |
 | Data uji dikunci sebelum tuning | Hasil validasi (perbaikan 18,2%) ternyata lebih optimistis daripada hasil uji (9,6%) |
+| Syarat percobaan dikunci sebelum hasilnya terlihat | Cuaca lolos syarat pada data validasi, tetapi keunggulannya hilang pada data uji. Tanpa uji akhir, model akan bertambah rumit tanpa manfaat untuk peringatan lonjakan |
 | Tiga sumber data dipisah | Pengukuran, estimasi, dan simulasi punya arti berbeda; mencampurnya membuat metrik menyesatkan |
 | Drift dibandingkan dengan musim yang sama | Pergantian musim hujan dan kemarau tidak selalu berarti model rusak |
 | Promosi hanya bila lebih dari 5% lebih baik | Mencegah model berganti karena selisih kecil yang kebetulan |

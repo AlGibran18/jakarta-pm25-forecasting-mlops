@@ -47,8 +47,8 @@ Prinsip kerja yang diminta pemilik:
 | 8 | Replika dan Grafana memakai data nyata | Selesai, PR #26, rilis v0.8.0. Trafik memutar ulang data uji; `/predict` tetap demo simulasi |
 | 9 | Dashboard publik | Selesai, PR #27. Situs statis di GitHub Pages dari `dashboard/` dan `src/dashboard/build.py`. Rilis v0.9.0. Rencana lanjutan ada pada tahap 10–13 |
 | 10 | Pengatur kepekaan alarm | Selesai, PR #29, rilis v0.10.0. Alarm model terbukti lebih murah hanya bila satu jam terlewat setara 7 alarm palsu atau lebih |
-| 11 | Model berjalan di browser | Langkah berikutnya. Percobaan awal: JavaScript sama persis dengan Python pada 5.700 baris, unduhan sekitar 290 KB |
-| 12 | Peringatan lonjakan dan data cuaca | Berjalan. Bagian A selesai (PR #30), bagian B selesai (PR #31), bagian C selesai (PR #32): syarat terpenuhi tipis pada validasi (+0,033). Bagian D di branch `feat/spike-final-evaluation`: keunggulan itu tidak bertahan pada data uji (+0,002), jadi model tetap tanpa cuaca |
+| 11 | Model berjalan di browser | Selesai, PR #34, rilis v0.12.0. Halaman "Bagaimana kalau?"; selisih terbesar dengan Python 0,000002 µg/m³ |
+| 12 | Peringatan lonjakan dan data cuaca | Selesai, PR #30–#33, rilis v0.11.0. Keunggulan cuaca pada validasi (+0,033) tidak bertahan pada data uji (+0,002), jadi model tetap tanpa cuaca |
 | 13 | Uji pada stasiun lain | Opsional. Stasiun Jakarta Selatan belum ditemukan di arsip OpenAQ, dan kunci API yang tersimpan ditolak |
 
 Cara memeriksa tahap 1: `git log --oneline -5`, `ls Makefile pyproject.toml requirements-lint.txt`, lalu `make check` setelah `make install` dan `make data`.
