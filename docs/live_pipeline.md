@@ -4,7 +4,7 @@ Proyek ini memakai dua sumber nyata dengan peran yang berbeda.
 
 | Jalur | Target | Peran | Dilatih ulang otomatis? |
 | --- | --- | --- | --- |
-| `pm25-openaq` | Pengukuran stasiun | Acuan akurasi | Tidak. Data stasiun berhenti April 2025 |
+| `pm25-openaq` | Pengukuran stasiun | Acuan akurasi | Tidak. Data Jakarta Pusat berhenti April 2025 dan Jakarta Selatan November 2025 |
 | Jalur hidup `openmeteo_live` | **Estimasi** model CAMS lewat Open-Meteo | Memantau drift dan melatih ulang | Ya, bila syaratnya terpenuhi |
 
 Galat jalur hidup diukur terhadap estimasi Open-Meteo. Angkanya **tidak boleh** dibandingkan dengan akurasi model stasiun.

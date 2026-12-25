@@ -134,7 +134,7 @@ Gambar diambil dari layanan yang berjalan di [GitHub Actions](https://github.com
 
 ## Batasan
 
-- **API tidak memprediksi udara hari ini secara otomatis.** Data stasiun berhenti April 2025, jadi pembacaan terbaru harus dikirim pengguna.
+- **API tidak memprediksi udara hari ini secara otomatis.** Data Jakarta Pusat berhenti April 2025 dan Jakarta Selatan November 2025, jadi pembacaan terbaru harus dikirim pengguna.
 - **Trafik di Grafana adalah putar ulang data uji 2022–2025**, bukan pengguna sungguhan.
 - Endpoint lama `/predict` masih memakai model demo dari **data simulasi**.
 - **Jalur hidup memakai estimasi, bukan pengukuran.** Rata-ratanya 20 µg/m³ di atas stasiun dan korelasinya hanya 0,31, jadi tidak menggambarkan udara di stasiun itu.
