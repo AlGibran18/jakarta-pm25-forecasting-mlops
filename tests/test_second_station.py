@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import numpy as np
@@ -9,6 +10,7 @@ from src.data.ingest_openaq import STATIONS
 from src.features.schema import TARGET_COL
 from src.models import second_station
 from src.models.openaq import load_config
+from src.models.train import verify_data_version
 
 ROOT = Path(__file__).resolve().parents[1]
 RULES = load_config(ROOT / "configs/experiment_second_station.yaml")
@@ -75,3 +77,13 @@ def test_isolated_error_code_is_missing_at_the_south_station():
     valid = raw.loc[raw["pm2_5"] < get_dataset("openaq_jakarta_south").max_valid, "pm2_5"]
     assert (raw["pm2_5"] >= 551).sum() == 1
     assert valid.max() == pytest.approx(238)
+
+
+def test_published_report_matches_the_versioned_data_and_rule():
+    report = json.loads((ROOT / second_station.REPORT_FILE).read_text())
+    for name, md5 in report["data"].items():
+        dataset = get_dataset(name)
+        assert verify_data_version(ROOT / dataset.raw) == md5["raw_md5"]
+        assert verify_data_version(ROOT / dataset.features) == md5["features_md5"]
+    low, _ = report["variants"]["current"]["mae_skill_95ci"]
+    assert report["transfers"] is (low > RULES["min_skill_ci_low"])

@@ -53,6 +53,28 @@ python -m src.features.preprocess --dataset openaq_historical
 
 Selama arsip OpenAQ tidak berubah, hasilnya identik dengan MD5 pada pointer DVC.
 
+## Stasiun kedua: Jakarta Selatan
+
+Dipakai hanya untuk menguji model di lokasi lain; model yang dilayani tidak dilatih dengan data ini. Sumber asal, atribusi, dan ketentuannya sama dengan stasiun Jakarta Central. Datanya juga *preliminary*.
+
+| Hal | Keterangan |
+| --- | --- |
+| Stasiun | US Diplomatic Post: Jakarta South (lokasi OpenAQ `8320`, sensor `24197` lalu `5077558`) |
+| Cakupan | 10 November 2016 – 4 November 2025 (WIB), per jam |
+| Tanggal unduh | 25 Desember 2026 |
+| Berkas | `data/raw/openaq_jakarta_south.csv` dan `data/processed/features_openaq_south.csv`, dilacak DVC |
+| Baris raw | 64.319 |
+| Nilai negatif, menjadi hilang | 15.739 (14.975 bernilai `-999`) |
+| Nilai 551, menjadi hilang | 1 |
+| Jam dengan nilai valid | 48.579 |
+| Baris fitur dengan window dan target lengkap | 45.244 |
+
+- Nilai 551 (23 Januari 2018) muncul satu kali di antara kode galat, sedangkan nilai tertinggi berikutnya 238. Karena itu nilai ini diperlakukan sebagai galat. Ini kesimpulan dari pola data, bukan dari dokumentasi alat, dan tidak memengaruhi data uji.
+- Kedua sensor bergantian mengisi data antara Oktober 2022 dan April 2023. Tidak ada jam yang tercatat ganda.
+- Pada 35.463 jam yang terukur di kedua stasiun, korelasinya 0,80 dan rata-rata Jakarta Selatan lebih tinggi (41,7 dibanding 34,6 µg/m³).
+
+Unduh ulang dengan `python -m src.data.ingest_openaq --dataset openaq_jakarta_south`.
+
 ## Data cuaca: ERA5 lewat Open-Meteo
 
 Dipakai hanya untuk menguji apakah cuaca membantu memperingatkan lonjakan. Model yang dilayani saat ini tidak memakainya.
