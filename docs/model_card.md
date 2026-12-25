@@ -141,6 +141,25 @@ Pada 1.426 baris dengan PM2.5 aktual di bawah 15 µg/m³, MAE model 7,69 dan per
 
 Angka di atas dihitung oleh [src/dashboard/build.py](../src/dashboard/build.py) setelah model dipilih, dan tidak dipakai untuk mengubah model.
 
+## Uji di stasiun kedua: Jakarta Selatan
+
+Model yang sama dinilai satu kali di stasiun US Diplomatic Post: Jakarta South, sekitar 7,5 km dari stasiun asalnya. Aturannya dibekukan di [configs/experiment_second_station.yaml](../configs/experiment_second_station.yaml) sebelum model mana pun dinilai di sana. Data uji: 12.501 baris, Januari 2022 – November 2025.
+
+| Data latih (sebelum 2022) | MAE | Perbaikan atas persistence (rentang 95%) | Perbaikan atas model sekarang (rentang 95%) |
+| --- | ---: | ---: | ---: |
+| **Jakarta Pusat (model yang dilayani)** | **10,61** | **13,4% (11,7% – 14,8%)** | – |
+| Jakarta Selatan | 10,54 | 13,9% (12,6% – 15,2%) | −0,1% – 1,4% |
+| Kedua stasiun | 10,51 | 14,2% (12,8% – 15,5%) | 0,5% – 1,5% |
+| Persistence | 12,24 | – | – |
+
+- **Model berlaku di stasiun ini tanpa pelatihan ulang.** Syaratnya, batas bawah rentang 95% di atas nol, terpenuhi. Perbaikannya positif pada setiap tahun, dari 8,2% (2023) sampai 16,0% (2025).
+- **Pada data yang belum pernah dipakai** (setelah 9 April 2025, 4.875 baris) perbaikannya 16,0% (13,9% – 18,2%).
+- **Rentang 90%** mencakup 90,3% jam.
+- **Kelemahan yang sama muncul lagi.** Pada 2.066 jam dengan PM2.5 55 atau lebih, model kalah tipis dari persistence (20,64 dibanding 20,25), dan rentang 90% hanya mencakup 74,8%. Ambang 55 menangkap 46 dari 1.028 lonjakan baru (4%); ambang 44,8 menangkap 443 (43%) dengan 29% alarm yang benar.
+- **Pelatihan ulang hampir tidak membantu.** Data kedua stasiun menurunkan galat sekitar 1%, jauh di bawah syarat 5% untuk mengganti model. Model yang dilayani tidak berubah.
+
+Batasannya: kedua stasiun dikelola pihak yang sama dan berada di satu kota, jadi hasil ini tidak membuktikan apa pun tentang kota lain. Sensor di Jakarta Selatan berganti antara Oktober 2022 dan April 2023. Seluruh angka ada di [experiments_second_station.json](experiments_second_station.json).
+
 ## Cara model dipilih
 
 1. **Pembagian waktu:** enam lipatan validasi maju bertahap, masing-masing enam bulan, dari 2019 sampai 2021. Label latih selalu lebih awal daripada awal validasi.
@@ -156,7 +175,7 @@ Model harus memenuhi MAE maksimal 15 µg/m³ (LK-01) **dan** MAE minimal 5% lebi
 
 ## Batasan
 
-- Satu stasiun di Jakarta Pusat. Hasil tidak mewakili seluruh Jakarta.
+- Dilatih dari satu stasiun di Jakarta Pusat dan diuji di dua stasiun. Hasil tidak mewakili seluruh Jakarta.
 - Data berhenti pada April 2025. Akurasi hari ini tidak diketahui.
 - Model yang dilayani tidak memakai data cuaca, kebakaran, atau lalu lintas.
 - Data 2023–2024 sangat berlubang, sehingga evaluasi condong ke periode saat alat beroperasi.
@@ -174,7 +193,7 @@ Model harus memenuhi MAE maksimal 15 µg/m³ (LK-01) **dan** MAE minimal 5% lebi
 
 **Sesuai untuk:** pembelajaran, demonstrasi MLOps, dan pembanding bagi model lain.
 
-**Tidak disarankan untuk:** peringatan kesehatan, deteksi episode polusi, kebijakan publik, atau lokasi selain stasiun ini.
+**Tidak disarankan untuk:** peringatan kesehatan, deteksi episode polusi, kebijakan publik, atau lokasi yang jauh dari kedua stasiun yang diuji.
 
 ## Mengulang hasil
 
@@ -185,4 +204,5 @@ make train-real   # melatih model terpilih dan menilai data uji
 make spikes       # pembanding alarm lonjakan; hanya memakai data validasi
 make weather-experiment   # pengaruh cuaca; hanya memakai data validasi
 make spikes-final # uji akhir dengan konfigurasi beku
+make second-station   # uji di Jakarta Selatan dengan aturan beku
 ```

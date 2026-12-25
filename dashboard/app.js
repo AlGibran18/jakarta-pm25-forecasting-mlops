@@ -2,7 +2,13 @@
 import { createAlarm } from "./alarm.js";
 import { createForecast } from "./forecast.js";
 import { createQuiz } from "./quiz.js";
-import { renderMonitoring, renderReliability, renderStudy, renderSystem } from "./reports.js";
+import {
+  renderMonitoring,
+  renderReliability,
+  renderStations,
+  renderStudy,
+  renderSystem,
+} from "./reports.js";
 import { $, lang } from "./ui.js";
 import { createWhatIf } from "./whatif.js";
 
@@ -25,6 +31,7 @@ async function start() {
     keandalan: () => {
       renderReliability(data);
       renderStudy(data);
+      renderStations(data);
       alarm.render();
     },
     pemantauan: renderMonitoring,

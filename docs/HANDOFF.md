@@ -49,7 +49,7 @@ Prinsip kerja yang diminta pemilik:
 | 10 | Pengatur kepekaan alarm | Selesai, PR #29, rilis v0.10.0. Alarm model terbukti lebih murah hanya bila satu jam terlewat setara 7 alarm palsu atau lebih |
 | 11 | Model berjalan di browser | Selesai, PR #34, rilis v0.12.0. Halaman "Bagaimana kalau?"; selisih terbesar dengan Python 0,000002 µg/m³ |
 | 12 | Peringatan lonjakan dan data cuaca | Selesai, PR #30–#33, rilis v0.11.0. Keunggulan cuaca pada validasi (+0,033) tidak bertahan pada data uji (+0,002), jadi model tetap tanpa cuaca |
-| 13 | Uji pada stasiun lain | Opsional. Stasiun Jakarta Selatan belum ditemukan di arsip OpenAQ, dan kunci API yang tersimpan ditolak |
+| 13 | Uji pada stasiun lain | Branch `feat/second-station`. Model berlaku di Jakarta Selatan (lokasi OpenAQ 8320) tanpa pelatihan ulang: 13,4% lebih baik daripada persistence |
 
 Cara memeriksa tahap 1: `git log --oneline -5`, `ls Makefile pyproject.toml requirements-lint.txt`, lalu `make check` setelah `make install` dan `make data`.
 

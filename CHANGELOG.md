@@ -2,6 +2,26 @@
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/) dan nomor versi mengikuti [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.13.0] - 2026-12-25
+
+Model diuji di stasiun kedua.
+
+### Ditambahkan
+
+- Dataset stasiun Jakarta Selatan dari OpenAQ (November 2016 – November 2025), dilacak dengan DVC dan hanya dipakai untuk evaluasi.
+- `make second-station`: uji dengan aturan yang dibekukan sebelum dinilai, tanpa dan dengan pelatihan ulang.
+- Dashboard: hasil kedua stasiun berdampingan di halaman Keandalan.
+
+### Diubah
+
+- `src.data.ingest_openaq` memilih stasiun lewat `--dataset`, menggantikan `--location-id`.
+
+### Temuan
+
+- Tanpa dilatih ulang, model 13,4% lebih baik daripada persistence di Jakarta Selatan, dan 16,0% pada data setelah 9 April 2025 yang belum pernah dipakai.
+- Pelatihan ulang dengan kedua stasiun hanya menurunkan galat sekitar 1%, jadi model yang dilayani tidak diganti.
+- Pada jam berpolusi tinggi, model tetap kalah dari persistence.
+
 ## [0.12.0] - 2026-12-24
 
 Model berjalan langsung di browser.

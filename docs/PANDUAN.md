@@ -168,6 +168,7 @@ Tahapan pipeline:
 | --- | --- | --- | --- |
 | `simulation` | Data bangkitan, **bukan pengamatan** | Lima polutan | Demo, tes, dan CI |
 | `openaq_historical` | Pengukuran per jam stasiun US Diplomatic Post: Jakarta Central (lokasi OpenAQ 8637), Nov 2016 – Apr 2025 | PM2.5 | Pelatihan dan evaluasi model data nyata |
+| `openaq_jakarta_south` | Pengukuran per jam stasiun US Diplomatic Post: Jakarta South (lokasi OpenAQ 8320), Nov 2016 – Nov 2025 | PM2.5 | Hanya untuk menguji model di stasiun lain |
 | `openmeteo_live` | Estimasi CAMS lewat Open-Meteo untuk satu koordinat, bukan pengukuran stasiun | Lima polutan | Data terbaru dan pemantauan drift |
 | `owm_live` | Estimasi OpenWeatherMap, bukan pengukuran stasiun | Lima polutan | Cadangan; tidak dipakai jalur hidup |
 
@@ -188,7 +189,7 @@ python -m src.features.preprocess --dataset openaq_historical
 - Celah diisi dari masa lalu maksimal dua jam, hanya untuk fitur. Target tidak pernah diisi.
 - Baris yang sama persis dibuang; dua nilai berbeda pada jam yang sama menghentikan proses.
 
-Dari 65.965 baris raw, 44.801 jam bernilai valid dan membentuk 42.038 baris fitur. **Batasan:** data berasal dari satu stasiun, sangat berlubang pada 2023–2024, dan berhenti pada April 2025. Stasiun ini tidak menyediakan PM10, NO2, SO2, atau CO, sehingga fiturnya hanya PM2.5 dan waktu.
+Dari 65.965 baris raw, 44.801 jam bernilai valid dan membentuk 42.038 baris fitur. **Batasan:** data latih berasal dari satu stasiun, sangat berlubang pada 2023–2024, dan berhenti pada April 2025. Stasiun ini tidak menyediakan PM10, NO2, SO2, atau CO, sehingga fiturnya hanya PM2.5 dan waktu.
 
 ### Penarikan Data Berkelanjutan
 

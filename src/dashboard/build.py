@@ -30,6 +30,7 @@ STUDY_FILES = {
     "weather": ROOT / "docs/experiments_weather.json",
     "final": ROOT / "docs/experiments_spikes_final.json",
 }
+STATION_FILE = ROOT / "docs/experiments_second_station.json"
 TOLERANCE = 0.02  # µg/m³; sama dengan tes yang mencocokkan pelatihan ulang dengan laporan
 DIRECTION_CHANGE = 5  # µg/m³; perubahan yang cukup besar untuk dinilai arahnya
 HISTORY_HOURS = 48
@@ -248,6 +249,37 @@ def spike_study(baseline, weather, final):
     }
 
 
+def station_study(published, second):
+    """Hasil model yang sama di dua stasiun, lalu hasil pelatihan ulang di stasiun kedua."""
+
+    def result(overall, skill_range):
+        metrics = overall["metrics"]
+        return {
+            "rows": overall["rows"],
+            "mae": metrics["model"]["mae"],
+            "persistence": metrics["persistence"]["mae"],
+            "skill": metrics["model"]["mae_skill"],
+            "range": skill_range,
+            "coverage": overall["interval"]["coverage"],
+        }
+
+    variants = second["variants"]
+    current = variants["current"]
+    return {
+        "home": result(published["test"]["overall"], published["test"]["mae_skill_95ci"]),
+        "south": result(current["overall"], current["mae_skill_95ci"]),
+        "unseen": result(current["unseen"]["overall"], current["unseen"]["mae_skill_95ci"]),
+        "transfers": second["transfers"],
+        "retrained": {
+            name: {
+                "mae": variants[name]["overall"]["metrics"]["model"]["mae"],
+                "range": variants[name]["mae_gain_over_current_95ci"],
+            }
+            for name in ("south", "both")
+        },
+    }
+
+
 def load_test(config):
     """Data pengembangan, data uji, dan pengukuran asli stasiun."""
     df, dataset = load_experiment_frame(config["dataset"])
@@ -297,6 +329,7 @@ def dashboard_data(forecaster, config, published, test, observed):
         "study": spike_study(
             **{name: json.loads(file.read_text()) for name, file in STUDY_FILES.items()}
         ),
+        "stations": station_study(published, json.loads(STATION_FILE.read_text())),
         "direction": direction_accuracy(frame),
         "by_outcome": error_by_level(OUTCOME_LEVELS, frame["y"], frame),
         "by_forecast": error_by_level(FORECAST_LEVELS, frame["p"], frame),

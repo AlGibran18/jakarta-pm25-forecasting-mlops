@@ -79,6 +79,18 @@ def test_spike_study_shows_validation_beside_test():
     assert study["weather"]["holds"] is (study["weather"]["test"]["low"] > 0)
 
 
+def test_station_study_keeps_both_stations_apart():
+    published = json.loads(build.REPORT_FILE.read_text())
+    second = json.loads(build.STATION_FILE.read_text())
+    study = build.station_study(published, second)
+    assert study["home"]["mae"] == published["test"]["overall"]["metrics"]["model"]["mae"]
+    assert study["south"]["rows"] == second["variants"]["current"]["overall"]["rows"]
+    assert study["unseen"]["rows"] < study["south"]["rows"]
+    assert study["transfers"] is (study["south"]["range"][0] > 0)
+    # Pernyataan pada halaman: pelatihan ulang belum mencapai syarat 5% untuk mengganti model.
+    assert 0 < 1 - study["retrained"]["both"]["mae"] / study["south"]["mae"] < 0.05
+
+
 def test_direction_ignores_small_predicted_changes(frame):
     small = pd.DataFrame({"now": [20.0], "p": [24.0], "y": [10.0]})
     result = build.direction_accuracy(pd.concat([frame, small]))

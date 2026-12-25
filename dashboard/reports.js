@@ -165,6 +165,65 @@ export function renderStudy({ study: { alarm, weather } }) {
   );
 }
 
+// Model yang sama di stasiun kedua, tanpa dan dengan pelatihan ulang.
+export function renderStations({ stations }) {
+  const { home, south, unseen, retrained } = stations;
+  $("stations-title").textContent = stations.transfers
+    ? L("Model juga berlaku di Jakarta Selatan", "The model also works in South Jakarta")
+    : L("Model tidak berlaku di Jakarta Selatan", "The model does not work in South Jakarta");
+  const range = ([low, high], digits = 1) =>
+    `${percent(low, digits)} – ${percent(high, digits)}`.replaceAll("-", "−");
+  const row = (label, period, value) => [
+    html("span", "", label, html("br"), html("small", "", period)),
+    num(value.mae, 2),
+    num(value.persistence, 2),
+    html("span", "", percent(value.skill), html("br"), html("small", "", range(value.range))),
+  ];
+  table(
+    $("stations"),
+    [
+      L("Stasiun", "Station"),
+      L("MAE model", "Model MAE"),
+      "Persistence",
+      L("Perbaikan (95%)", "Gain (95%)"),
+    ],
+    [
+      row(L("Jakarta Pusat", "Central Jakarta"), "2022 – Apr 2025", home),
+      row(L("Jakarta Selatan", "South Jakarta"), "2022 – Nov 2025", south),
+      row(
+        L("Jakarta Selatan", "South Jakarta"),
+        L("setelah 9 Apr 2025", "after 9 Apr 2025"),
+        unseen,
+      ),
+    ],
+  );
+
+  const covered = [home, south, unseen].map((value) => percent(value.coverage)).join(", ");
+  $("stations-note").textContent = L(
+    `Rentang 90% mencakup ${covered} jam, berurutan dari atas. Data setelah 9 April 2025 belum pernah dipakai di proyek ini. Pengelola kedua stasiun sama, jadi hasilnya belum tentu berlaku di kota lain.`,
+    `The 90% range covered ${covered} of hours, from top to bottom. Data after 9 April 2025 had never been used in this project. Both stations had the same operator, so this may not hold in other cities.`,
+  );
+
+  table(
+    $("retrained"),
+    [L("Data latih", "Training data"), "MAE", L("Perbaikan (95%)", "Gain (95%)")],
+    [
+      [L("Jakarta Pusat (dipakai)", "Central Jakarta (in use)"), num(south.mae, 2), "–"],
+      [
+        L("Jakarta Selatan", "South Jakarta"),
+        num(retrained.south.mae, 2),
+        range(retrained.south.range),
+      ],
+      [L("Keduanya", "Both"), num(retrained.both.mae, 2), range(retrained.both.range)],
+    ],
+  );
+  const gain = percent(1 - retrained.both.mae / south.mae);
+  $("retrained-note").textContent = L(
+    `Melatih dengan kedua stasiun hanya menurunkan galat ${gain}, jauh di bawah syarat 5% untuk mengganti model.`,
+    `Training on both stations lowers the error by only ${gain}, far below the 5% needed to replace the model.`,
+  );
+}
+
 let live = null;
 async function loadLive() {
   const read = async (name) => {
