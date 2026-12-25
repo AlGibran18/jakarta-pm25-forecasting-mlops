@@ -23,6 +23,16 @@ openaq_historical:   # PM2.5 terukur, stasiun US Diplomatic Post: Jakarta Centra
   negative: missing
   versioned: true
 
+openaq_jakarta_south:   # PM2.5 terukur, stasiun US Diplomatic Post: Jakarta South. Hanya untuk evaluasi.
+  source: openaq_jakarta_south
+  raw: data/raw/openaq_jakarta_south.csv
+  features: data/processed/features_openaq_south.csv
+  pollutants: [pm2_5]
+  # Satu nilai 551 muncul tepat di antara kode galat (23 Jan 2018); nilai berikutnya 238.
+  max_valid: 551
+  negative: missing
+  versioned: true
+
 openmeteo_live:      # Estimasi model CAMS lewat Open-Meteo, bukan pengukuran stasiun.
   source: openmeteo_live
   raw: data/raw/openmeteo_live.csv

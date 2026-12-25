@@ -1,0 +1,16 @@
+# Uji model di stasiun Jakarta Selatan. Dibekukan SEBELUM model mana pun dinilai di sana.
+# Fitur, parameter, tanggal batas, dan lipatan sama dengan configs/experiment_openaq.yaml.
+station: openaq_jakarta_south
+# Data latih setiap varian; semuanya berhenti sebelum 2022 dan dinilai pada baris yang sama.
+variants:
+  current: [openaq_historical]                        # model yang dilayani, tanpa dilatih ulang
+  south: [openaq_jakarta_south]
+  both: [openaq_historical, openaq_jakarta_south]
+# Pertanyaan utama: model `current` dinyatakan berlaku di stasiun ini bila batas bawah rentang 95%
+# bootstrap mingguan dari perbaikan MAE atas persistence di atas nilai ini.
+min_skill_ci_low: 0.0
+# Data stasiun pusat berhenti 9 April 2025. Setelah itu tidak ada data yang pernah dipakai proyek ini.
+unseen_from: "2025-04-10"
+# Ambang alarm dari data validasi stasiun pusat.
+alarm: configs/alarm_openaq.yaml
+# Model yang dilayani tidak diganti, apa pun hasilnya.

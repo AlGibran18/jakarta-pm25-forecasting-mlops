@@ -20,7 +20,7 @@ from src.data.datasets import get_dataset, validate_source
 
 ARCHIVE_URL = "https://openaq-data-archive.s3.amazonaws.com"
 S3_NAMESPACE = "{http://s3.amazonaws.com/doc/2006-03-01/}"
-JAKARTA_CENTRAL = 8637
+STATIONS = {"openaq_historical": 8637, "openaq_jakarta_south": 8320}  # dataset: lokasi OpenAQ
 PARAMETER, UNIT = "pm25", "µg/m³"
 
 
@@ -88,14 +88,14 @@ def fetch_history(location_id, start_year, end_year, workers=16):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--location-id", type=int, default=JAKARTA_CENTRAL)
+    p.add_argument("--dataset", choices=sorted(STATIONS), default="openaq_historical")
     p.add_argument("--start-year", type=int, default=2016)
     p.add_argument("--end-year", type=int, default=2025)
     p.add_argument("--output", default=None)
     args = p.parse_args()
-    dataset = get_dataset("openaq_historical")
+    dataset = get_dataset(args.dataset)
     path = Path(args.output or dataset.raw)
-    data = fetch_history(args.location_id, args.start_year, args.end_year)
+    data = fetch_history(STATIONS[args.dataset], args.start_year, args.end_year)
     data["source"] = dataset.source
     validate_source(data["source"], path)
     path.parent.mkdir(parents=True, exist_ok=True)

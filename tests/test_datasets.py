@@ -7,7 +7,13 @@ from src.data.ingest_data import append_records, generate_simulation
 
 def test_registry_keeps_simulation_and_real_data_apart():
     datasets = load_datasets()
-    assert set(datasets) == {"simulation", "openaq_historical", "openmeteo_live", "owm_live"}
+    assert set(datasets) == {
+        "simulation",
+        "openaq_historical",
+        "openaq_jakarta_south",
+        "openmeteo_live",
+        "owm_live",
+    }
     assert all(name == d.source for name, d in datasets.items())
     assert datasets["openaq_historical"].pollutants == ["pm2_5"]
 

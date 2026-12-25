@@ -1,0 +1,5 @@
+outs:
+- md5: dc3917b558d1cc1d75b5919bad00a143
+  size: 3372992
+  hash: md5
+  path: openaq_jakarta_south.csv
